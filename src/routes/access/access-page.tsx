@@ -103,7 +103,7 @@ function RolesPanel({ catalog }: { catalog: Catalog }) {
                         <div className="flex min-w-0 flex-col gap-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-medium">{item.name}</span>
-                                {item.builtin && <Badge variant="outline">Built in</Badge>}
+                                {item.builtin && <Badge variant="outline">{item.bootstrapOnly ? "First admin" : "Built in"}</Badge>}
                                 {item.approvalEligible && <Badge variant="secondary">Approval eligible</Badge>}
                             </div>
                             <p className="text-sm text-muted-foreground">{item.permissions.map(key => labels.get(key) ?? key).join(", ")}</p>
@@ -296,7 +296,7 @@ function AccountRoles({ account, roles }: { account: Account; roles: Role[] }) {
     const change = useAccessChange(async ({ method, target }: { method: "put" | "delete"; target: string }) =>
         api.request({ method, url: accessPath + path + target }), () => setSelectedRole(""));
     const available = roles.filter(role =>
-        (role.key !== "role-manager" || account.admin || account.type === "admin") &&
+        !role.bootstrapOnly && (role.key !== "role-manager" || account.admin || account.type === "admin") &&
             !assignments.data?.some(item => item.roleId === role.id && !item.submissionId));
     const canAssign = available.some(role => String(role.id) === selectedRole);
 
@@ -309,14 +309,16 @@ function AccountRoles({ account, roles }: { account: Account; roles: Role[] }) {
             {assignments.data && (
                 <ul className="divide-y">
                     {assignments.data.map(item => {
-                        const source = item.submissionId ? "Approval · Submission #" + item.submissionId : "Direct assignment";
+                        const bootstrap = roles.some(role => role.id === item.roleId && role.bootstrapOnly);
+                        const source = bootstrap ? "First-admin setup"
+                            : item.submissionId ? "Approval · Submission #" + item.submissionId : "Direct assignment";
                         return (
                             <li key={item.roleId + "/" + (item.submissionId ?? "direct")} className="flex items-start justify-between gap-3 py-2">
                                 <div>
                                     <p className="font-medium">{item.name}</p>
                                     <p className="text-sm text-muted-foreground">{source}{item.revoked ? " · Revoked" : !item.active && " · Inactive"}</p>
                                 </div>
-                                {!item.revoked && (
+                                {!item.revoked && !bootstrap && (
                                     <Button size="sm" variant="outline" disabled={change.isPending} aria-label={"Revoke " + item.name + " · " + source}
                                         onClick={() => change.mutate({ method: "delete", target: item.submissionId ? "/approvals/" + item.submissionId : "/roles/" + item.roleId })}>
                                         Revoke
@@ -390,6 +392,7 @@ const auditActions: Record<string, string> = {
     "role.created": "Created role",
     "role.edited": "Edited role",
     "role.bootstrapped": "Established the first Role Manager",
+    "role.super_admin_bootstrapped": "Granted Super Admin during first-admin setup",
     "admin.invited": "Issued admin invitation",
     "admin.invitation_accepted": "Admin invitation accepted",
     "admin.promoted": "Promoted account to admin",

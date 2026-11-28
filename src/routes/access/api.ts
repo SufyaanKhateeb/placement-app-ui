@@ -6,6 +6,7 @@ export const accessKey = ["access"] as const;
 
 export type Role = RoleChoice & {
     builtin: boolean;
+    bootstrapOnly?: boolean;
     approvalEligible: boolean;
     permissions: string[];
 };
