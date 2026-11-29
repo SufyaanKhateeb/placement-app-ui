@@ -69,6 +69,22 @@ test("admins can switch layouts and search beyond the first page of submissions"
         return route.fulfill({ json: { items: [] } });
     });
     await page.goto("/admin/forms");
+    await chooseStatus(page, "Live");
+    const statusFilter = page.getByRole("combobox", { name: "Filter by status" });
+    const statusMenu = page.getByRole("listbox");
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await statusFilter.press("Enter");
+        await expect(statusMenu).toHaveCSS("width", "192px");
+        const longLabel = statusMenu.getByText("Live with draft", { exact: true });
+        await expect(longLabel).toBeVisible();
+        expect(await longLabel.evaluate(label => label.offsetHeight)).toBe(
+            await longLabel.evaluate(label => parseFloat(getComputedStyle(label).lineHeight))
+        );
+        await page.keyboard.press("Escape");
+        await expect(statusFilter).toBeFocused();
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("textbox", { name: "Search forms" }).fill("placement");
     await chooseStatus(page, "Draft");
     await page.getByRole("button", { name: "Block view" }).click();

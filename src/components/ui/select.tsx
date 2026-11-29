@@ -33,13 +33,15 @@ function SelectTrigger({ className, children, ...props }: Omit<ComponentProps<ty
   )
 }
 
-function SelectContent({ className, ...props }: ComponentProps<typeof ContentPrimitive>) {
+function SelectContent({ className, style, ...props }: ComponentProps<typeof ContentPrimitive>) {
   return (
     <ContentPrimitive
       keepMounted
       alignItemWithTrigger={false}
+      align="start"
       sideOffset={4}
-      className={cn("max-h-80 min-w-32 overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md", className)}
+      style={{ width: "var(--anchor-width, 0px)", maxWidth: "var(--available-width)", ...style }}
+      className={cn("max-h-80 min-w-0 overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md", className)}
       {...props}
     />
   )
@@ -54,7 +56,7 @@ function SelectItem({ className, children, ...props }: Omit<ComponentProps<typeo
       <SelectItemIndicator className="absolute left-2 flex size-3.5 items-center justify-center">
         <Check className="size-4" aria-hidden="true" />
       </SelectItemIndicator>
-      {children}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
     </ItemPrimitive>
   )
 }

@@ -34,7 +34,7 @@ export function DirectoryToolbar({ controls, onChange, options, searchLabel, cou
                     <SelectTrigger aria-label="Filter by status" className="h-8 w-auto gap-2 px-2.5">
                         <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent style={{ width: "max(var(--anchor-width, 0px), 12rem)" }}>
                         <SelectGroup>
                             <SelectItem value="all">All statuses</SelectItem>
                             {options.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}

@@ -41,7 +41,9 @@ test("form builder edits and saves values through the migrated controls", async 
     await page.goto("/admin/forms/41");
     const add = page.getByRole("button", { name: "Add field" });
     await add.press("Enter");
-    await page.getByRole("menuitem", { name: "Text", exact: true }).click();
+    const fieldMenu = page.getByRole("menu");
+    await expect(fieldMenu).toHaveCSS("width", "192px");
+    await fieldMenu.getByRole("menuitem", { name: "Text", exact: true }).click();
     await page.getByLabel("Field label").fill("Seats");
     const fieldType = page.getByRole("combobox", { name: "Field type" });
     await fieldType.click();
@@ -54,7 +56,10 @@ test("form builder edits and saves values through the migrated controls", async 
 
 test("a submitted answer retains its server validation message", async ({ page }) => {
     const form = { id: 41, version: 1, definition: { title: "Workshop", description: "",
-        fields: [{ id: "seats", label: "Seats", type: "integer", required: true }] } };
+        fields: [
+            { id: "seats", label: "Seats", type: "integer", required: true },
+            { id: "attending", label: "Attending", type: "boolean", required: true },
+        ] } };
     await page.route("**/api/v1/**", async route => {
         const path = new URL(route.request().url()).pathname;
         if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
@@ -75,6 +80,22 @@ test("a submitted answer retains its server validation message", async ({ page }
     });
 
     await page.goto("/forms/41");
+    const attending = page.getByRole("combobox", { name: "Attending (required)" });
+    const answers = page.getByRole("listbox");
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await attending.press("Enter");
+        await expect(answers).toBeVisible();
+        await expect.poll(async () => {
+            const field = await attending.boundingBox();
+            const popup = await answers.boundingBox();
+            if (!field || !popup) return false;
+            return Math.abs(field.width - popup.width) <= 1 && Math.abs(field.x - popup.x) <= 1;
+        }).toBe(true);
+        await answers.getByRole("option", { name: "Yes", exact: true }).click();
+        await expect(attending).toHaveText("Yes");
+    }
+
     const seats = page.getByLabel("Seats (required)");
     await seats.fill("1");
     await page.getByRole("button", { name: "Submit for approval" }).click();
@@ -111,4 +132,53 @@ test("a reviewer can insert a field mention by keyboard", async ({ page }) => {
     await expect(editor).toHaveValue("Please check @seats ");
     await page.getByRole("button", { name: "Request changes" }).click();
     await expect(page.getByRole("heading", { name: "Review feedback" })).toBeVisible();
+});
+
+test("account and theme dropdowns stay in the viewport and support keyboard actions", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    let signedIn = true;
+    await page.route("**/api/v1/**", route => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (request.method() === "DELETE" && path.endsWith("/auth/sessions/current")) {
+            signedIn = false;
+            return route.fulfill({ status: 204 });
+        }
+        if (!signedIn) return route.fulfill({ status: 401, json: { code: "authentication_required" } });
+        if (path.endsWith("/users/me")) return route.fulfill({ json: {
+            id: 7, firstName: "Test", lastName: "User", email: "fixture@example.invalid",
+            role: "user", permissions: ["forms.browse"], verified: true,
+        } });
+        return route.fulfill({ json: [] });
+    });
+
+    await page.goto("/account");
+    const theme = page.getByRole("button", { name: "Toggle theme" });
+    const menu = page.getByRole("menu");
+    await theme.press("Enter");
+    await expect(menu).toHaveCSS("width", "128px");
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(theme).toBeFocused();
+    await theme.press("Enter");
+    await menu.getByRole("menuitem", { name: "Dark", exact: true }).press("Enter");
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(menu).toBeHidden();
+
+    const account = page.getByRole("button", { name: "Account menu" });
+    await account.press("Enter");
+    await expect(menu).toHaveCSS("width", "256px");
+    const bounds = await menu.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x).toBeGreaterThanOrEqual(0);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
+    await menu.getByRole("menuitem", { name: "Forms", exact: true }).press("Enter");
+    await expect(page).toHaveURL(/\/forms$/);
+    await expect(menu).toBeHidden();
+
+    await account.press("Enter");
+    await menu.getByRole("menuitem", { name: "Sign out" }).press("Enter");
+    await expect(page).toHaveURL(/\/$/);
+    await expect(account).toHaveCount(0);
 });
