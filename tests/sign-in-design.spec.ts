@@ -78,3 +78,57 @@ test("admin sign-in redirects an active admin session and remains available from
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("heading", { name: "Admin sign-in" })).toHaveCount(0);
 });
+
+test("session loading is centered before and after sign-in", async ({ page }) => {
+    let signedIn = false;
+    let releaseInitialSession = () => {};
+    let releaseProfile = () => {};
+    const initialSession = new Promise<void>(resolve => { releaseInitialSession = resolve; });
+    const profile = new Promise<void>(resolve => { releaseProfile = resolve; });
+
+    await page.route("**/api/v1/**", async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith("/auth/sessions")) {
+            signedIn = true;
+            return route.fulfill({ status: 204 });
+        }
+        if (path.endsWith("/renewals")) {
+            if (!signedIn) {
+                await initialSession;
+                return route.fulfill({ status: 401, json: { code: "authentication_required" } });
+            }
+            await profile;
+            return route.fulfill({ status: 204 });
+        }
+        if (path.endsWith("/users/me")) return route.fulfill({ json: {
+            id: 7, firstName: "Test", lastName: "User", email: "test@example.invalid",
+            role: "user", permissions: ["forms.browse"], verified: true,
+        } });
+        if (path.endsWith("/forms")) return route.fulfill({ json: [] });
+        return route.fulfill({ json: { google: false } });
+    });
+
+    async function expectCentered() {
+        const main = page.getByRole("main");
+        const spinner = main.getByRole("status", { name: "Loading" });
+        await expect(spinner).toBeVisible();
+        await expect.poll(async () => {
+            const [area, icon] = await Promise.all([main.boundingBox(), spinner.boundingBox()]);
+            if (!area || !icon) return false;
+            return Math.abs(area.x + area.width / 2 - icon.x - icon.width / 2) <= 1 &&
+                Math.abs(area.y + area.height / 2 - icon.y - icon.height / 2) <= 1;
+        }).toBe(true);
+    }
+
+    await page.goto("/login");
+    await expectCentered();
+    releaseInitialSession();
+    await page.getByLabel("Email", { exact: true }).fill("test@example.invalid");
+    await page.getByLabel("Password", { exact: true }).fill("example fixture password");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Sign In with Email" }).click();
+    await expect(page).toHaveURL(/\/forms$/);
+    await expectCentered();
+    releaseProfile();
+    await expect(page.getByRole("heading", { name: "Forms" })).toBeVisible();
+});

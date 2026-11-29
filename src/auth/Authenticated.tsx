@@ -6,11 +6,7 @@ function Authenticated() {
     const { isPending } = useGetUserQuery({ queryKey: ["getUser"] });
 
     if (isPending) {
-        return (
-            <div>
-                <Loading />
-            </div>
-        );
+        return <Loading />;
     }
 
     return <Outlet />;

@@ -9,7 +9,7 @@ export default function AuthRequired({ children }: PropsWithChildren) {
 
     if (user) return children;
     if (isPending || isFetching) {
-        return <div className="flex w-full flex-1 items-center justify-center"><Loading /></div>;
+        return <Loading />;
     }
 
     const search = new URLSearchParams({ from });
