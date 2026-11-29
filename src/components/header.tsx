@@ -31,19 +31,17 @@ export default function Header() {
     return (
         <>
             <header className="workspace-topbar sticky top-0 z-40 border-b bg-background">
-                <div className="flex min-h-14 items-center gap-2 px-4 sm:px-6">
-                    <MobileNav links={user ? workspaceLinks.slice(1) : guestLinks} />
-                    <MainNav compact={Boolean(user)} />
-                    {!user && !hasSignInPanel && (
-                        <nav aria-label="Main navigation" className="ml-auto hidden items-center gap-1 md:flex">
-                            {guestLinks.map(({ to, label }) => (
-                                <Button key={to} size="sm" variant="ghost" asChild className="aria-[current=page]:bg-accent">
-                                    <NavLink to={to}>{label}</NavLink>
-                                </Button>
-                            ))}
-                        </nav>
-                    )}
+                <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-10">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <MobileNav links={user ? workspaceLinks.slice(1) : guestLinks} />
+                        <MainNav />
+                    </div>
                     <div className="ml-auto flex shrink-0 items-center gap-1">
+                        {!hasSignInPanel && guestLinks.length > 0 && (
+                            <Button size="sm" variant="ghost" asChild className="hidden md:inline-flex">
+                                <NavLink to="/login">Sign in</NavLink>
+                            </Button>
+                        )}
                         <ModeToggle />
                         <ProfileButton />
                     </div>
@@ -51,7 +49,7 @@ export default function Header() {
             </header>
             {user && (
                 <aside className="workspace-rail hidden min-h-0 flex-col gap-5 md:flex">
-                    <div className="flex min-h-10 items-center px-2"><MainNav compact /></div>
+                    <div className="flex min-h-10 items-center px-2"><MainNav /></div>
                     <nav aria-label="Main navigation" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
                         {workspaceLinks.map(({ to, label, end, icon: Icon }) => (
                             <Button key={to} size="sm" variant="ghost" asChild className="workspace-nav-link justify-start gap-2">

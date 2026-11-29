@@ -4,7 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Loading from "@/components/ui/loading";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
@@ -185,7 +185,7 @@ export function RegisterForm({ className, fromUrl, invitationEmail, onInvitedAcc
                         </Alert>
                     )}
                     <Button type="submit" disabled={isSubmitting}>
-                        {isSubmitting ? <Loading /> : "Create account"}
+                        {isSubmitting ? <Spinner aria-label="Creating account" /> : "Create account"}
                     </Button>
                 </div>
             </form>

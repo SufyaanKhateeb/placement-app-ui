@@ -1,5 +1,28 @@
 import { expect, test } from "@playwright/test";
 
+test("the public desktop header aligns with the homepage and groups its controls", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.route("**/api/v1/**", route => route.fulfill({ status: 401, json: { code: "authentication_required" } }));
+    await page.goto("/");
+
+    const header = page.getByRole("banner");
+    const brand = header.getByRole("link", { name: "Placement App" });
+    const signIn = header.getByRole("link", { name: "Sign in", exact: true });
+    const theme = header.getByRole("button", { name: "Toggle theme" });
+    const hero = page.getByRole("heading", { name: "Training & Placements" }).locator("../../..");
+    await expect(signIn).toBeVisible();
+    await expect(header.getByRole("link")).toHaveCount(2);
+
+    const [brandBounds, signInBounds, themeBounds, heroBounds] = await Promise.all(
+        [brand, signIn, theme, hero].map(element => element.boundingBox())
+    );
+    expect(brandBounds!.x).toBeCloseTo(heroBounds!.x, 0);
+    expect(themeBounds!.x + themeBounds!.width).toBeCloseTo(heroBounds!.x + heroBounds!.width, 0);
+    expect(themeBounds!.x - signInBounds!.x - signInBounds!.width).toBeLessThanOrEqual(8);
+    await signIn.click();
+    await expect(page.getByRole("navigation", { name: "Sign-in type" }).getByRole("link", { name: "Admin" })).toBeVisible();
+});
+
 test("mobile navigation opens by keyboard and restores focus on Escape", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.route("**/api/v1/**", route => route.fulfill({ status: 401, json: { code: "authentication_required" } }));

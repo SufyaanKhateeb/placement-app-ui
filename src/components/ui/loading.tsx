@@ -1,7 +1,9 @@
-import { LoaderCircle } from "lucide-react";
+import { Spinner } from "./spinner";
 
-const Loading = () => {
-    return <LoaderCircle className="animate-spin h-8 w-8" />;
-};
-
-export default Loading;
+export default function Loading() {
+    return (
+        <div className="grid flex-1 place-items-center">
+            <Spinner className="size-6 text-muted-foreground" />
+        </div>
+    );
+}
