@@ -11,6 +11,7 @@ import {
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
+    DropdownMenuLinkItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
@@ -38,30 +39,26 @@ export default function ProfileButton() {
     const initials = (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase();
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Account menu">
-                    <Avatar className="size-8"><AvatarFallback>{initials || "?"}</AvatarFallback></Avatar>
-                </Button>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />} aria-label="Account menu">
+                <Avatar className="size-8"><AvatarFallback>{initials || "?"}</AvatarFallback></Avatar>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-40">
-                <div className="max-w-64 truncate px-2 py-1.5 text-sm font-semibold">{user.email}</div>
+            <DropdownMenuContent align="end" className="w-64">
+                <div className="px-2 py-1.5 text-sm font-semibold [overflow-wrap:anywhere]">{user.email}</div>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                     {user.permissions.includes(permissions.browseForms) && (
-                        <DropdownMenuItem asChild><Link to="/forms">Forms</Link></DropdownMenuItem>
+                        <DropdownMenuLinkItem render={<Link to="/forms" />}>Forms</DropdownMenuLinkItem>
                     )}
                     {user.permissions.includes(permissions.manageForms) && (
-                        <DropdownMenuItem asChild><Link to="/admin/forms">Manage forms</Link></DropdownMenuItem>
+                        <DropdownMenuLinkItem render={<Link to="/admin/forms" />}>Manage forms</DropdownMenuLinkItem>
                     )}
-                    <DropdownMenuItem asChild>
-                        <Link to={user.role === "admin" ? "/admin" : "/account"}>
-                            {user.role === "admin" ? "Admin account" : "Account"}
-                        </Link>
-                    </DropdownMenuItem>
+                    <DropdownMenuLinkItem render={<Link to={user.role === "admin" ? "/admin" : "/account"} />}>
+                        {user.role === "admin" ? "Admin account" : "Account"}
+                    </DropdownMenuLinkItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    <DropdownMenuItem disabled={logout.isPending} onSelect={() => logout.mutate()}>Sign out</DropdownMenuItem>
+                    <DropdownMenuItem disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</DropdownMenuItem>
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>

@@ -1,6 +1,6 @@
 import { usePendingEmailVerification } from "@/auth/use-pending-email-verification";
 import { EmailVerification } from "@/auth/email-verification";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useLoginMutation } from "./queryHooks";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle } from "lucide-react";
@@ -13,6 +13,7 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { setIsAuthenticated } from "@/auth/auth-actions";
+import { useGetUserQuery } from "@/auth/queryHooks";
 import { userSignInDestination } from "@/auth/sign-in-destination";
 
 import { api, apiBaseUrl } from "@/config/api";
@@ -42,6 +43,9 @@ function GoogleSignIn({ admin }: { admin: boolean }) {
 
 export function LoginPage({ admin = false }: { admin?: boolean }) {
     const location = useLocation();
+    const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
+    if (admin && user?.role === "admin") return <Navigate to="/admin" replace />;
+
     const params = new URLSearchParams(location.search);
     const from = admin ? "/admin" : userSignInDestination(location.search);
     const registerSearch = new URLSearchParams({ from }).toString();

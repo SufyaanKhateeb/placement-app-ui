@@ -15,20 +15,17 @@ The browser inspection established which regions persisted across desktop views.
 
 Use a compact 192px navigation rail on authenticated desktop views, with the workspace brand at the top and account and theme controls at the bottom. The content pane sits next to it with an 8px inset on the outer edges. The public layout and mobile workspace use a top bar. The mobile navigation opens in a sheet built on UI SDK Dialog.
 
-Placement App uses warm graphite, amber, and off-white. The values below are app design choices. The HSL custom properties live in `src/index.css`.
+Placement App uses the Shadcnblocks Linear theme. Light mode uses a soft indigo primary action and near-white surfaces. Dark mode uses a near-white primary action, darker surfaces, and indigo secondary accents. The workspace perimeter uses the theme sidebar color. Filled buttons use dark text on the light-mode primary and dark-mode secondary surfaces for contrast. [Shadcnblocks Linear theme](https://www.shadcnblocks.com/theme/linear)
 
-| Role | Light | Dark |
-| --- | --- | --- |
-| Workspace canvas | `38 23% 93%` | `33 10% 8%` |
-| Main surface | `40 33% 98%` | `34 8% 12%` |
-| Raised surface | `0 0% 100%` | `34 8% 15%` |
-| Primary action | `32 86% 32%` | `37 85% 65%` |
-| Selected background | `36 32% 89%` | `35 13% 20%` |
-| Divider | `34 17% 86%` | `34 9% 21%` |
+Use Inter for app text and a 4px spacing base. Directory titles are 20px, row text is 14px, and metadata is 12px. Forms, Manage forms, and Submissions share a toolbar with search, status filters where applicable, result count, and List and Block views. List rows are at least 44px tall, with aligned metadata on desktop and status beneath the title on mobile. Blocks show the same records and use the same active filters. Put student forms returned for changes above the other forms in the unfiltered status view.
 
-Use the system font stack and a 4px spacing base. Directory titles are 20px, row text is 14px, and metadata is 12px. Forms, Manage forms, and Submissions share a toolbar with search, status filters where applicable, result count, and List and Block views. List rows are at least 44px tall, with aligned metadata on desktop and status beneath the title on mobile. Blocks show the same records and use the same active filters. Put student forms returned for changes above the other forms in the unfiltered status view.
+Use the shared components in `src/components/ui`. Shared controls use Vercel UI SDK and Base UI primitives with the app’s semantic theme tokens. Keep the primary action in the view it changes. Use semantic colors, visible focus indicators, and explicit text for draft and publication states. Keep form label and error text associated with its input.
 
-Use the shared components in `src/components/ui`. Build interactive controls on Vercel UI SDK and compose them with the app’s existing styles. Keep the primary action in the view it changes. Use semantic colors, visible focus indicators, and explicit text for draft and publication states. Keep form label and error text associated with its input.
+## Updating the theme
+
+Edit the semantic CSS variables in `src/index.css`. The `:root` block supplies the light palette and `.dark` overrides it. Keep background and foreground pairs together, such as `--primary` and `--primary-foreground`. Each variable takes a complete CSS color, so values such as `oklch(...)`, `hsl(...)`, and hex colors work directly. The sidebar tokens can be set independently from the workspace canvas. [shadcn theming](https://ui.shadcn.com/docs/theming)
+
+The app uses Tailwind 3.4. `theme.extend.colors` in `tailwind.config.js` exposes the variables as utilities and supports modifiers such as `bg-primary/90`. For a theme from the current shadcn guide, copy the color values from its `:root` and `.dark` blocks and keep the app's `workspace`, `success`, `link`, and `destructive-foreground` roles. The guide's `@theme inline` mappings belong to Tailwind 4. [Tailwind 3 color configuration](https://v3.tailwindcss.com/docs/customizing-colors#using-css-variables)
 
 ## Community references
 

@@ -1,11 +1,41 @@
-import { HandshakeIcon } from "lucide-react"
+import { useGSAP } from "@gsap/react"
+import gsap from "gsap"
+import { useRef } from "react"
 
 type IconProps = React.HTMLAttributes<SVGElement>
 
+function PlacementLogo({ className = "size-8" }: { className?: string }) {
+  const icon = useRef<HTMLImageElement>(null)
+
+  useGSAP(() => {
+    if (!icon.current) return
+    const motion = gsap.matchMedia()
+    motion.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.from(icon.current, {
+        scale: 0.9,
+        opacity: 0.65,
+        duration: 0.32,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+      })
+    })
+    return () => motion.revert()
+  })
+
+  return (
+    <img
+      ref={icon}
+      src={import.meta.env.BASE_URL + "placement-app-icon.png"}
+      width="24"
+      height="24"
+      alt=""
+      className={className}
+    />
+  )
+}
+
 export const Icons = {
-  logo: (props: IconProps) => (
-    <HandshakeIcon className="h-8 w-8" {...props} />
-  ),
+  logo: PlacementLogo,
   twitter: (props: IconProps) => (
     <svg
       {...props}

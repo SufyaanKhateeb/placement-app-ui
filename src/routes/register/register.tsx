@@ -133,7 +133,7 @@ export function RegisterForm({ className, fromUrl, invitationEmail, onInvitedAcc
                                 autoCorrect="off"
                                 required
                             />
-                            {errors.firstName?.message && <label className="text-sm text-red-500">{errors.firstName?.message}</label>}
+                            {errors.firstName?.message && <label className="text-sm text-destructive">{errors.firstName?.message}</label>}
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="lastName">Last Name</Label>
@@ -146,7 +146,7 @@ export function RegisterForm({ className, fromUrl, invitationEmail, onInvitedAcc
                                 autoCorrect="off"
                                 required
                             />
-                            {errors.lastName?.message && <label className="text-sm text-red-500">{errors.lastName?.message}</label>}
+                            {errors.lastName?.message && <label className="text-sm text-destructive">{errors.lastName?.message}</label>}
                         </div>
                     </div>
                     <div className="grid gap-2">
@@ -162,7 +162,7 @@ export function RegisterForm({ className, fromUrl, invitationEmail, onInvitedAcc
                             readOnly={Boolean(invitationEmail)}
                             required
                         />
-                        {errors.email?.message && <label className="text-sm text-red-500">{errors.email?.message}</label>}
+                        {errors.email?.message && <label className="text-sm text-destructive">{errors.email?.message}</label>}
                     </div>
                     <div className="grid gap-2">
                         <Label htmlFor="password">Password</Label>
@@ -176,7 +176,7 @@ export function RegisterForm({ className, fromUrl, invitationEmail, onInvitedAcc
                             autoCorrect="off"
                             required
                         />
-                        {errors.password?.message && <label className="text-xs text-red-500">{errors.password?.message}</label>}
+                        {errors.password?.message && <label className="text-xs text-destructive">{errors.password?.message}</label>}
                     </div>
                     {isError && (
                         <Alert variant="destructive">

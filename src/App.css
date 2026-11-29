@@ -3,28 +3,28 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     height: 100dvh;
-    background: hsl(var(--workspace));
+    background: var(--workspace);
 }
 
 .workspace-main {
     min-width: 0;
     overflow: auto;
     outline: none;
-    background: hsl(var(--background));
+    background: var(--background);
 }
 
 .workspace-rail {
+    @apply bg-sidebar text-sidebar-foreground;
     min-width: 0;
     padding: 0.75rem 0.625rem 0.5rem;
 }
 
 .workspace-nav-link {
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
 }
 
 .workspace-nav-link[aria-current="page"] {
-    background: hsl(var(--accent));
-    color: hsl(var(--accent-foreground));
+    @apply bg-sidebar-accent text-sidebar-accent-foreground;
 }
 
 .workspace-page {
@@ -189,7 +189,7 @@
 }
 
 .directory-icon {
-    @apply flex size-6 shrink-0 items-center justify-center rounded bg-secondary text-muted-foreground;
+    @apply flex size-6 shrink-0 items-center justify-center rounded bg-secondary text-secondary-foreground;
 }
 
 .directory-status {
@@ -240,15 +240,11 @@
 }
 
 .submission-status[data-status="approved"] {
-    color: hsl(153 51% 30%);
-}
-
-.dark .submission-status[data-status="approved"] {
-    color: hsl(151 48% 66%);
+    @apply text-success;
 }
 
 .submission-status[data-status="submitted"] {
-    @apply text-primary;
+    @apply text-link;
 }
 
 .detail-breadcrumb {
@@ -373,8 +369,8 @@
 
     .workspace-shell[data-workspace="true"] .workspace-main {
         margin: 0.5rem 0.5rem 0.5rem 0;
-        border: 1px solid hsl(var(--border));
-        border-radius: 0.625rem;
+        border: 1px solid var(--border);
+        @apply rounded-xl;
     }
 }
 

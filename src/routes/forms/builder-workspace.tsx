@@ -50,16 +50,15 @@ export function BuilderWorkspace({ draft, formID, selectedID, disabled, onSelect
                         <span className="text-xs tabular-nums text-muted-foreground">{draft.fields.length}</span>
                     </div>
                     <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button size="sm" variant="outline" className="gap-2" disabled={disabled || draft.fields.length >= 100}>
-                                <Plus data-icon="inline-start" /> Add field <ChevronDown data-icon="inline-end" />
-                            </Button>
+                        <DropdownMenuTrigger render={<Button size="sm" variant="outline" className="gap-2" />}
+                            disabled={disabled || draft.fields.length >= 100}>
+                            <Plus data-icon="inline-start" /> Add field <ChevronDown data-icon="inline-end" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Field types</DropdownMenuLabel>
                                 {fieldTypes.map(type => (
-                                    <DropdownMenuItem key={type.value} onSelect={() => onAdd("New field", type.value)}>
+                                    <DropdownMenuItem key={type.value} onClick={() => onAdd("New field", type.value)}>
                                         {type.label}
                                     </DropdownMenuItem>
                                 ))}
@@ -68,7 +67,7 @@ export function BuilderWorkspace({ draft, formID, selectedID, disabled, onSelect
                             <DropdownMenuGroup>
                                 <DropdownMenuLabel>Common fields</DropdownMenuLabel>
                                 {presets.map(preset => (
-                                    <DropdownMenuItem key={preset} onSelect={() => onAdd(preset, "text")}>{preset}</DropdownMenuItem>
+                                    <DropdownMenuItem key={preset} onClick={() => onAdd(preset, "text")}>{preset}</DropdownMenuItem>
                                 ))}
                             </DropdownMenuGroup>
                         </DropdownMenuContent>

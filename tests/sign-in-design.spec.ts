@@ -46,3 +46,35 @@ test("Google connection shows a retryable loading failure and a confirmed connec
     await expect(connection.getByText("Connected", { exact: true })).toBeVisible();
     await expect(connection.getByText("student@example.invalid", { exact: true })).toBeVisible();
 });
+
+test("admin sign-in redirects an active admin session and remains available from a user session", async ({ page }) => {
+    let role: "user" | "admin" = "user";
+    await page.route("**/api/v1/**", route => {
+        const request = route.request();
+        const path = new URL(request.url()).pathname;
+        if (path.endsWith("/auth/sessions") && request.method() === "POST") {
+            expect(request.postDataJSON()).toMatchObject({ mode: "admin" });
+            role = "admin";
+            return route.fulfill({ status: 204 });
+        }
+        if (path.endsWith("/users/me")) {
+            return route.fulfill({ json: {
+                id: 7, firstName: "Test", lastName: "User", email: "test@example.invalid",
+                accountType: "user", role, permissions: [], verified: true,
+            } });
+        }
+        return route.fulfill({ json: {} });
+    });
+
+    await page.goto("/admin/login");
+    await expect(page.getByRole("heading", { name: "Admin sign-in" })).toBeVisible();
+    await page.getByLabel("Email", { exact: true }).fill("test@example.invalid");
+    await page.getByLabel("Password", { exact: true }).fill("example fixture password");
+    await page.getByRole("button", { name: "Sign In with Email" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { name: "Admin account" })).toBeVisible();
+
+    await page.goto("/admin/login");
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { name: "Admin sign-in" })).toHaveCount(0);
+});
