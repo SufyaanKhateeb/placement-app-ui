@@ -4,13 +4,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
+import { useGetUserQuery } from "@/auth/queryHooks";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { api } from "@/config/api";
 import { requestError } from "@/routes/forms/api";
-import { adminJobPath, adminJobsKey, audienceRolesKey, getAudienceRoles, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, type AdminJob, type JobAudience, type JobDraft } from "./api";
+import { adminJobPath, adminJobsKey, audienceRolesKey, getAudienceRoles, jobApplicantsPath, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, type AdminJob, type JobAudience, type JobDraft } from "./api";
 import { AudienceEstimate, AudiencePicker, AudienceSummary } from "./audience-picker";
 import { JobCard } from "./job-card";
 import { PostEditor } from "./post-editor";
@@ -73,6 +74,7 @@ function LoadComposer({ id }: { id: number }) {
 
 function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     const queryClient = useQueryClient();
+    const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
     const [job, setJob] = useState(initialJob);
     const [draft, setDraft] = useState(() => editableDraft(initialJob));
     const [deadlineText, setDeadlineText] = useState(() => toLocalDateTime(initialJob.deadline));
@@ -176,6 +178,11 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                     <p role="status" className="text-sm font-medium">Delivered to {recipientLabel(job.recipientCount)}.</p>
                     <AudienceSummary audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
                     <JobCard job={job} />
+                    {job.kind === "job" && user?.permissions.includes(permissions.viewApplicants) && (
+                        <Button variant="outline" asChild className="self-start">
+                            <Link to={jobApplicantsPath(job.id)}>View applicants</Link>
+                        </Button>
+                    )}
                 </>
             ) : reviewing ? (
                 <div className="flex flex-col gap-5">
