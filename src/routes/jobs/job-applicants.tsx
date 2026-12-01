@@ -1,12 +1,15 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { api } from "@/config/api";
 import { requestError } from "@/routes/forms/api";
-import { listApplicants, manageJobsPath } from "./api";
+import { AnswerForm } from "@/routes/forms/form-preview";
+import { jobApplicantsPath, listApplicants, manageJobsPath, type ApplicationView } from "./api";
 
 export function JobApplicantsPage() {
     const { id } = useParams();
@@ -57,11 +60,12 @@ function Applicants({ id }: { id: number }) {
                             <div className="flex min-w-0 flex-col gap-1 break-words">
                                 <span className="text-sm font-medium">{applicant.firstName} {applicant.lastName}</span>
                                 <span className="text-sm text-muted-foreground">{applicant.email}</span>
-                                {applicant.formSelfReported && <span className="text-xs text-muted-foreground">Google Forms submission · self-reported</span>}
+                                {applicant.formSelfReported && <span className="text-xs text-muted-foreground">Earlier external submission · self-reported</span>}
                             </div>
                             <time className="text-xs text-muted-foreground" dateTime={applicant.appliedAt}>
                                 {new Date(applicant.appliedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
                             </time>
+                            {applicant.hasAnswers && <ApplicantAnswers jobId={id} applicantId={applicant.id} viewerId={user?.id} />}
                         </li>
                     ))}
                 </ul>
@@ -73,5 +77,33 @@ function Applicants({ id }: { id: number }) {
                 </Button>
             )}
         </>
+    );
+}
+
+function ApplicantAnswers({ jobId, applicantId, viewerId }: { jobId: number; applicantId: number; viewerId?: number }) {
+    const [open, setOpen] = useState(false);
+    const panel = "application-answers-" + applicantId;
+    const answers = useQuery({
+        queryKey: ["jobApplicantAnswers", viewerId, jobId, applicantId],
+        queryFn: async ({ signal }) => (await api.get<ApplicationView>(`${jobApplicantsPath(jobId)}/${applicantId}/answers`, { signal })).data,
+        enabled: open,
+        retry: false,
+        gcTime: 0,
+    });
+    return (
+        <div className="w-full">
+            <Button type="button" variant="outline" size="sm" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(value => !value)}>
+                {open ? "Hide answers" : "View answers"}
+            </Button>
+            <div id={panel} hidden={!open} className="mt-3">
+                {open && answers.isPending && <p role="status">Loading answers…</p>}
+                {open && answers.isError && (
+                    <Alert variant="destructive"><AlertDescription>{requestError(answers.error, "Could not load answers.")}</AlertDescription></Alert>
+                )}
+                {open && answers.isSuccess && answers.data.form && (
+                    <AnswerForm definition={answers.data.form.definition} initialValues={answers.data.values} />
+                )}
+            </div>
+        </div>
     );
 }

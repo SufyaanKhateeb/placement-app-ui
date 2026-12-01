@@ -37,7 +37,7 @@ function AdminFormsList() {
         retry: false,
     });
     const create = useMutation({
-        mutationFn: async () => (await api.post<AdminForm>(adminFormsPath, {})).data,
+        mutationFn: async (jobApplication: boolean) => (await api.post<AdminForm>(adminFormsPath, jobApplication ? { jobApplication } : {})).data,
         onSuccess: form => {
             queryClient.invalidateQueries({ queryKey: ["adminForms"] });
             navigate(adminFormsPath + "/" + form.id);
@@ -56,9 +56,14 @@ function AdminFormsList() {
         <section className="workspace-directory">
             <header className="directory-heading">
                 <h1>Manage forms</h1>
-                <Button type="button" size="sm" className="h-8 gap-2" onClick={() => create.mutate()} disabled={create.isPending}>
-                    <Plus data-icon="inline-start" aria-hidden="true" /> {create.isPending ? "Creating…" : "New form"}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" disabled={create.isPending} onClick={() => create.mutate(true)}>
+                        <Plus data-icon="inline-start" aria-hidden="true" /> {create.isPending && create.variables ? "Creating…" : "New job application form"}
+                    </Button>
+                    <Button type="button" size="sm" disabled={create.isPending} onClick={() => create.mutate(false)}>
+                        <Plus data-icon="inline-start" aria-hidden="true" /> {create.isPending && !create.variables ? "Creating…" : "New form"}
+                    </Button>
+                </div>
             </header>
             <DirectoryToolbar controls={controls} onChange={setControls} options={publicationStatuses} searchLabel="Search forms"
                 count={forms.data ? items.length + (items.length === 1 ? " form" : " forms") : undefined} />
@@ -82,7 +87,7 @@ function AdminFormsList() {
                     href: adminFormsPath + "/" + form.id,
                     title: form.title,
                     status: <span className="submission-status">{status !== "draft" && <CircleCheck className="size-3.5 text-primary" aria-hidden="true" />}
-                        {publicationStatuses.find(option => option.value === status)?.label}</span>,
+                        {publicationStatuses.find(option => option.value === status)?.label}{form.jobApplication && " · Job application"}</span>,
                     version: form.publishedVersion || undefined,
                     action: form.hasDraft ? "Edit" : "View",
                 }))} />}
@@ -199,6 +204,7 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                 <div className="min-w-0">
                     <h1 className="break-words">{current?.title || "Untitled form"}</h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                        {saved.jobApplication && <Badge variant="secondary">Job application form</Badge>}
                         {draft && <Badge variant="secondary">Draft</Badge>}
                         {saved.publishedVersion > 0 && (
                             <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-medium">
@@ -276,7 +282,7 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
             )}
             {!showingPreview && draft && (
                 <div className="workspace-view-enter form-editor-workspace">
-                    <BuilderWorkspace draft={draft} formID={saved.id} selectedID={selectedID} disabled={change.isPending}
+                    <BuilderWorkspace draft={draft} formID={saved.id} jobApplication={saved.jobApplication} selectedID={selectedID} disabled={change.isPending}
                         onSelect={setSelectedID}
                         onDetails={details => { setDraft({ ...draft, ...details }); setNotice(""); }}
                         onAdd={addField} onUpdate={updateField} onMove={moveField}

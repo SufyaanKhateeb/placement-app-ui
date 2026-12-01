@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/config/api";
-import type { RoleChoice } from "@/routes/forms/api";
+import type { FormAnswers, PublishedForm, RoleChoice } from "@/routes/forms/api";
 
 export const manageJobsPath = "/admin/jobs";
 export const studentJobsPath = "/jobs";
@@ -8,9 +8,13 @@ export const adminJobsKey = ["adminJobs"] as const;
 
 export type PostKind = "post" | "job";
 
-export type ApplicationDetails = {
+export type ApplicationFormSelection = {
+    applicationFormId?: number;
+    applicationFormVersion?: number;
+};
+
+export type ApplicationDetails = ApplicationFormSelection & {
     applicationInstructions: string;
-    applicationFormUrl?: string;
 };
 
 export type JobDraft = ApplicationDetails & {
@@ -27,7 +31,9 @@ export type JobDraft = ApplicationDetails & {
 export type Job = JobDraft & { id: number; publishedAt?: string };
 export type ApplicationReceipt = { appliedAt: string; formSelfReported?: boolean };
 export type DeliveredJob = Job & Partial<ApplicationReceipt> & { acceptsApplications: boolean };
-export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string };
+export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string; hasAnswers?: boolean };
+export type ApplicationView = { appliedAt?: string; form?: PublishedForm; values?: FormAnswers; jobTitle?: string; company?: string };
+export type ApplicationFormChoice = { id: number; title: string; version: number };
 export type JobAudience = { verifiedUsers: boolean; roleIds: number[] };
 export type AdminJob = Job & { revision: number; applicationRevision: number; recipientCount: number; audience?: JobAudience };
 export type JobPage<T> = { items: T[]; nextBefore?: number };
@@ -35,17 +41,11 @@ export type JobPage<T> = { items: T[]; nextBefore?: number };
 export const jobDetailKey = (id: number) => ["adminJob", id] as const;
 export const adminJobPath = (id: number) => manageJobsPath + "/" + id;
 export const jobApplicantsPath = (id: number) => adminJobPath(id) + "/applicants";
+export const jobApplicationPath = (id: number) => studentJobsPath + "/" + id + "/application";
+export const applicationFormsPath = manageJobsPath + "/application-forms";
 
-export function validApplicationForm(value?: string) {
-    const url = value?.trim() ?? "";
-    if (!url) return true;
-    return url.length <= 2048 && !/%(?![\da-f]{2})/i.test(url) &&
-        /^https:\/\/(forms\.gle\/[A-Za-z0-9_-]+|docs\.google\.com\/forms\/(u\/\d+\/)?d\/(e\/)?[A-Za-z0-9_-]+\/viewform)\/?(\?[A-Za-z0-9._~!$&'()*+,;=:@/?%+-]*)?$/.test(url);
-}
-
-export async function applyForJob(id: number, submittedFormUrl?: string) {
-    return (await api.put<ApplicationReceipt>(studentJobsPath + "/" + id + "/application",
-        submittedFormUrl ? { submittedFormUrl } : undefined)).data;
+export async function applyForJob(id: number, application?: { formId: number; version: number; values: FormAnswers }) {
+    return (await api.put<ApplicationReceipt>(jobApplicationPath(id), application)).data;
 }
 
 export async function listApplicants(id: number, before: number | undefined, signal: AbortSignal) {
