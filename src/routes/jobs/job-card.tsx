@@ -43,7 +43,7 @@ export function JobCard({ job, children }: PropsWithChildren<{ job: JobDraft }>)
             )}
             {(job.applicationInstructions || job.contact) && (
                 <section className="flex flex-col gap-1 border-t pt-4">
-                    <h3 className="text-sm font-medium">How to apply</h3>
+                    <h3 className="text-sm font-medium">{job.applicationInstructions ? "Application notes" : "Contact"}</h3>
                     {job.applicationInstructions && <p className="whitespace-pre-wrap break-words text-sm">{job.applicationInstructions}</p>}
                     {job.contact && <p className="break-words text-sm text-muted-foreground">{job.contact}</p>}
                 </section>

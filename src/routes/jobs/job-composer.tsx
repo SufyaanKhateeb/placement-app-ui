@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eye, Send } from "lucide-react";
+import { ArrowLeft, ExternalLink, Eye, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { api } from "@/config/api";
 import { requestError } from "@/routes/forms/api";
-import { adminJobPath, adminJobsKey, audienceRolesKey, getAudienceRoles, jobApplicantsPath, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, type AdminJob, type JobAudience, type JobDraft } from "./api";
+import { adminJobPath, adminJobsKey, audienceRolesKey, getAudienceRoles, jobApplicantsPath, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, validApplicationForm, type AdminJob, type JobAudience, type JobDraft } from "./api";
+import { ApplicationFields } from "./application-fields";
 import { AudienceEstimate, AudiencePicker, AudienceSummary } from "./audience-picker";
 import { JobCard } from "./job-card";
 import { PostEditor } from "./post-editor";
@@ -40,6 +41,7 @@ function editableDraft(job: AdminJob): JobDraft {
         deadline: job.deadline,
         contact: job.contact,
         applicationInstructions: job.applicationInstructions,
+        applicationFormUrl: job.applicationFormUrl,
     };
 }
 
@@ -81,6 +83,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     const [audience, setAudience] = useState(() => initialJob.audience ?? initialAudience);
     const [reviewing, setReviewing] = useState(false);
     const [saved, setSaved] = useState(false);
+    const [editingApplication, setEditingApplication] = useState(false);
     const stepHeading = useRef<HTMLHeadingElement>(null);
     const shouldFocusHeading = useRef(false);
     const roles = useQuery({
@@ -92,6 +95,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     const hasAudience = audience.verifiedUsers || audience.roleIds.length > 0;
     const isJob = draft.kind === "job";
     const ready = draft.description.trim() && (!isJob || (draft.company.trim() && draft.title.trim()));
+    const validForm = !isJob || validApplicationForm(draft.applicationFormUrl);
     const preview: JobDraft = {
         ...draft,
         location: draft.location.trim(),
@@ -101,6 +105,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         requirements: isJob ? draft.requirements.trim() : "",
         contact: isJob ? draft.contact.trim() : "",
         applicationInstructions: isJob ? draft.applicationInstructions.trim() : "",
+        applicationFormUrl: isJob ? draft.applicationFormUrl?.trim() || undefined : undefined,
         deadline: isJob ? draftDeadline(deadlineText, draft.deadline) : undefined,
     };
 
@@ -142,6 +147,19 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         },
     });
 
+    const updateApplication = useMutation({
+        mutationFn: async () => (await api.put<AdminJob>(adminJobPath(job.id) + "/application-details", {
+            revision: job.applicationRevision,
+            applicationInstructions: preview.applicationInstructions,
+            applicationFormUrl: preview.applicationFormUrl ?? "",
+        })).data,
+        onSuccess: next => {
+            acceptJob(next);
+            setDraft(editableDraft(next));
+            setSaved(true);
+        },
+    });
+
     function updateDraft(field: Exclude<keyof JobDraft, "kind">, value: string) {
         setDraft(current => ({ ...current, [field]: value }));
         setSaved(false);
@@ -155,7 +173,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
 
     function review(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (ready && hasAudience) {
+        if (ready && hasAudience && validForm) {
             void estimate.refetch();
             changeStep(true);
         }
@@ -177,7 +195,38 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 <>
                     <p role="status" className="text-sm font-medium">Delivered to {recipientLabel(job.recipientCount)}.</p>
                     <AudienceSummary audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
-                    <JobCard job={job} />
+                    <JobCard job={job}><ApplicationPreviewLink url={job.applicationFormUrl} /></JobCard>
+                    {job.kind === "job" && (
+                        <>
+                            <Button type="button" variant="outline" className="self-start" aria-expanded={editingApplication}
+                                aria-controls="published-application-details" disabled={updateApplication.isPending}
+                                onClick={() => {
+                                    setEditingApplication(open => !open);
+                                    setDraft(editableDraft(job));
+                                    setSaved(false);
+                                    updateApplication.reset();
+                                }}>
+                                {editingApplication ? "Close application editor" : "Edit application details"}
+                            </Button>
+                            <div id="published-application-details" hidden={!editingApplication}>
+                                {editingApplication && (
+                                    <form className="flex flex-col gap-4 rounded-lg border p-4" onSubmit={event => {
+                                        event.preventDefault();
+                                        if (validForm && !updateApplication.isPending) updateApplication.mutate();
+                                    }}>
+                                        <ApplicationFields details={draft} onChange={updateDraft} />
+                                        {updateApplication.isError && (
+                                            <Alert variant="destructive"><AlertDescription>{requestError(updateApplication.error, "Could not save application details.")}</AlertDescription></Alert>
+                                        )}
+                                        <Button type="submit" className="self-start" disabled={!validForm || updateApplication.isPending}>
+                                            {updateApplication.isPending ? "Saving…" : "Save application details"}
+                                        </Button>
+                                        {saved && <p role="status" className="text-sm text-muted-foreground">Application details saved.</p>}
+                                    </form>
+                                )}
+                            </div>
+                        </>
+                    )}
                     {job.kind === "job" && user?.permissions.includes(permissions.viewApplicants) && (
                         <Button variant="outline" asChild className="self-start">
                             <Link to={jobApplicantsPath(job.id)}>View applicants</Link>
@@ -186,7 +235,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 </>
             ) : reviewing ? (
                 <div className="flex flex-col gap-5">
-                    <JobCard job={preview} />
+                    <JobCard job={preview}><ApplicationPreviewLink url={preview.applicationFormUrl} /></JobCard>
                     <section aria-label="Audience review" className="flex flex-col gap-3 rounded-lg border p-4">
                         <h2 className="text-sm font-semibold">Audience</h2>
                         <AudienceSummary audience={audience} roles={roles.data ?? []} />
@@ -223,10 +272,10 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                         {hasAudience && <AudienceEstimate estimate={estimate} />}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Button type="button" variant="outline" disabled={write.isPending} onClick={() => write.mutate(false)}>
+                        <Button type="button" variant="outline" disabled={write.isPending || !validForm} onClick={() => write.mutate(false)}>
                             {write.isPending ? "Saving…" : "Save draft"}
                         </Button>
-                        <Button type="submit" disabled={write.isPending || !ready || !hasAudience}>
+                        <Button type="submit" disabled={write.isPending || !ready || !hasAudience || !validForm}>
                             <Eye data-icon="inline-start" aria-hidden="true" />Preview and review
                         </Button>
                     </div>
@@ -235,5 +284,16 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 </form>
             )}
         </section>
+    );
+}
+
+function ApplicationPreviewLink({ url }: { url?: string }) {
+    if (!url) return null;
+    return (
+        <Button variant="outline" size="sm" className="self-start" asChild>
+            <a href={url} target="_blank" rel="noopener noreferrer">
+                Open Google Form (new tab)<ExternalLink data-icon="inline-end" aria-hidden="true" />
+            </a>
+        </Button>
     );
 }
