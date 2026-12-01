@@ -161,57 +161,59 @@ for (const scenario of [
     });
 }
 
-test("a coordinator can clear stale notes and attach a form without republishing", async ({ page }) => {
-    let posting: AdminJob = {
-        ...draft, applicationInstructions: "clik apply", publishedAt: "2026-12-01T12:00:00Z", recipientCount: 12,
-        audience: { verifiedUsers: true, roleIds: [] },
-    };
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.route("**/api/v1/**", async route => {
-        const path = new URL(route.request().url()).pathname;
-        if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
-            await route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
-                role: "admin", permissions: ["jobs.publish"], verified: false } });
-        } else if (path.endsWith("/admin/jobs")) {
-            await route.fulfill({ json: { items: [posting] } });
-        } else if (path.endsWith("/31")) {
-            await route.fulfill({ json: posting });
-        } else if (path.endsWith("/audience-roles")) {
-            await route.fulfill({ json: roles });
-        } else if (path.endsWith("/application-forms")) {
-            await route.fulfill({ json: formChoices });
-        } else if (path.endsWith("/application-forms/41/2")) {
-            await route.fulfill({ json: applicationForm });
-        } else if (path.endsWith("/31/application-details")) {
-            expect(route.request().method()).toBe("PUT");
-            const { revision, ...details } = route.request().postDataJSON();
-            expect(revision).toBe(posting.applicationRevision);
-            expect(details).toEqual({ applicationInstructions: "", applicationFormId: 41, applicationFormVersion: 2 });
-            posting = { ...posting, ...details, applicationRevision: revision + 1 };
-            await route.fulfill({ json: posting });
-        } else {
-            throw new Error("Unexpected request " + path);
-        }
-    });
+for (const width of [1440, 390]) {
+    test(`a coordinator can attach a form by keyboard without republishing at ${width}px`, async ({ page }) => {
+        let posting: AdminJob = {
+            ...draft, applicationInstructions: "clik apply", publishedAt: "2026-12-01T12:00:00Z", recipientCount: 12,
+            audience: { verifiedUsers: true, roleIds: [] },
+        };
+        await page.setViewportSize({ width, height: 844 });
+        await page.route("**/api/v1/**", async route => {
+            const path = new URL(route.request().url()).pathname;
+            if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+                await route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
+                    role: "admin", permissions: ["jobs.publish"], verified: false } });
+            } else if (path.endsWith("/admin/jobs")) {
+                await route.fulfill({ json: { items: [posting] } });
+            } else if (path.endsWith("/31")) {
+                await route.fulfill({ json: posting });
+            } else if (path.endsWith("/audience-roles")) {
+                await route.fulfill({ json: roles });
+            } else if (path.endsWith("/application-forms")) {
+                await route.fulfill({ json: formChoices });
+            } else if (path.endsWith("/application-forms/41/2")) {
+                await route.fulfill({ json: applicationForm });
+            } else if (path.endsWith("/31/application-details")) {
+                expect(route.request().method()).toBe("PUT");
+                const { revision, ...details } = route.request().postDataJSON();
+                expect(revision).toBe(posting.applicationRevision);
+                expect(details).toEqual({ applicationInstructions: "", applicationFormId: 41, applicationFormVersion: 2 });
+                posting = { ...posting, ...details, applicationRevision: revision + 1 };
+                await route.fulfill({ json: posting });
+            } else {
+                throw new Error("Unexpected request " + path);
+            }
+        });
 
-    await page.goto("/admin/jobs");
-    await page.getByRole("link", { name: /Software intern/ }).press("Enter");
-    await expect(page.getByText("clik apply")).toBeVisible();
-    const editor = page.getByRole("button", { name: "Edit application details" });
-    await editor.press("Enter");
-    await page.keyboard.press("Tab");
-    const form = page.getByRole("combobox", { name: "Application form (optional)" });
-    await expect(form).toBeFocused();
-    await selectApplicationForm(page);
-    await page.getByLabel("Application notes (optional)").clear();
-    await page.getByRole("button", { name: "Save application details" }).press("Enter");
-    await expect(page.getByText("Application details saved.")).toBeVisible();
-    await expect(page.getByText("clik apply")).toHaveCount(0);
-    await expect(page.getByText("Delivered to 12 students.")).toBeVisible();
-    await page.reload();
-    await expect(page.locator("summary").filter({ hasText: "Preview application form" })).toContainText("Company questions");
-    await expect(page.getByText("clik apply")).toHaveCount(0);
-});
+        await page.goto("/admin/jobs");
+        await page.getByRole("link", { name: /Software intern/ }).press("Enter");
+        await expect(page.getByText("clik apply")).toBeVisible();
+        const editor = page.getByRole("button", { name: "Edit application details" });
+        await editor.press("Enter");
+        await page.keyboard.press("Tab");
+        const form = page.getByRole("combobox", { name: "Application form (optional)" });
+        await expect(form).toBeFocused();
+        await selectApplicationForm(page);
+        await page.getByLabel("Application notes (optional)").clear();
+        await page.getByRole("button", { name: "Save application details" }).press("Enter");
+        await expect(page.getByText("Application details saved.")).toBeVisible();
+        await expect(page.getByText("clik apply")).toHaveCount(0);
+        await expect(page.getByText("Delivered to 12 students.")).toBeVisible();
+        await page.reload();
+        await expect(page.locator("summary").filter({ hasText: "Preview application form" })).toContainText("Company questions");
+        await expect(page.getByText("clik apply")).toHaveCount(0);
+    });
+}
 
 test("admins create and publish a job application form with the existing builder", async ({ page }) => {
     let form: AdminForm = {
@@ -276,6 +278,8 @@ test("student feed rechecks access before showing cached jobs and blocks the com
         if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
             await route.fulfill({ json: { id: 8, firstName: "Test", lastName: "Student", email: "student@example.invalid",
                 role: "user", permissions: ["jobs.publish"], verified: true } });
+        } else if (path === "/api/v1/jobs/application-updates") {
+            await route.fulfill({ json: { items: [] } });
         } else if (path === "/api/v1/jobs") {
             if (!eligible) await refresh;
             await route.fulfill({ json: { items: eligible ? [draft] : [] } });

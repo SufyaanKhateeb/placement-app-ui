@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api, isApiError } from "@/config/api";
 import { requestError, type FormAnswerErrors, type FormAnswers } from "@/routes/forms/api";
 import { AnswerForm } from "@/routes/forms/form-preview";
-import { applyForJob, jobApplicationPath, studentJobsPath, type ApplicationView } from "./api";
+import { applicationUpdatesKey, applyForJob, jobApplicationPath, studentJobsPath, type ApplicationView } from "./api";
 
 export function JobApplicationFormPage() {
     const { id } = useParams();
@@ -37,31 +37,56 @@ function ApplicationForm({ jobId }: { jobId: number }) {
         refetchOnWindowFocus: false,
     });
     const [versionChanged, setVersionChanged] = useState(false);
+    const [updated, setUpdated] = useState(false);
+    const [closed, setClosed] = useState(false);
     if (application.isPending) return <p role="status">Loading application form…</p>;
     if (application.isError) {
         return <Alert variant="destructive"><AlertDescription>{requestError(application.error, "Could not load this application.")}</AlertDescription></Alert>;
     }
 
-    const { form, values, appliedAt, jobTitle, company } = application.data;
-    const receipt = appliedAt && (
-        <Alert role="status">
-            <AlertDescription>
-                Application recorded on <time dateTime={appliedAt}>{new Date(appliedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>.
-            </AlertDescription>
-        </Alert>
+    const { form, values, appliedAt, jobTitle, company, updatePending } = application.data;
+    const notice = (
+        <>
+            {closed && <Alert role="status"><AlertDescription>Applications closed.</AlertDescription></Alert>}
+            {appliedAt && (
+                <Alert role="status">
+                    <AlertDescription>
+                        {updated && !updatePending && "Application updated. "}
+                        Application recorded on <time dateTime={appliedAt}>{new Date(appliedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>.
+                        {updatePending && !versionChanged && " Review the current questions and save your answers."}
+                    </AlertDescription>
+                </Alert>
+            )}
+        </>
     );
-    if (!form) return receipt;
+    if (!form) return notice;
 
+    function refreshJobs() {
+        void queryClient.invalidateQueries({ queryKey: ["deliveredJobs", user?.id] });
+        void queryClient.invalidateQueries({ queryKey: applicationUpdatesKey(user?.id) });
+    }
     async function submit(answers: FormAnswers) {
         if (!form) return;
         try {
-            const saved = await applyForJob(jobId, { formId: form.id, version: form.version, values: answers });
+            const saved = await applyForJob(jobId, { formId: form.id, version: form.version, values: answers, update: updatePending });
             // Read back the stored version and answers, including when another tab submitted first.
             const result = await application.refetch();
             if (!result.isSuccess) queryClient.setQueryData<ApplicationView>(key, { appliedAt: saved.appliedAt, jobTitle, company });
-            void queryClient.invalidateQueries({ queryKey: ["deliveredJobs", user?.id] });
+            setUpdated(Boolean(updatePending));
+            refreshJobs();
         } catch (error) {
-            if (isApiError<FormAnswerErrors>(error) && error.response?.data.code === "version_changed") setVersionChanged(true);
+            if (isApiError<FormAnswerErrors>(error)) {
+                const code = error.response?.data.code;
+                const status = error.response?.status;
+                if (code === "version_changed" || code === "no_application_update") {
+                    setVersionChanged(true);
+                    refreshJobs();
+                } else if (code === "applications_closed" || status === 401 || status === 403 || status === 404) {
+                    setClosed(code === "applications_closed");
+                    await application.refetch();
+                    refreshJobs();
+                }
+            }
             throw error;
         }
     }
@@ -69,22 +94,25 @@ function ApplicationForm({ jobId }: { jobId: number }) {
     return (
         <div className="answer-card">
             {jobTitle && <p className="mb-3 break-words text-sm font-medium">{jobTitle}{company && " · " + company}</p>}
-            <AnswerForm key={`${form.id}:${form.version}:${Boolean(appliedAt)}`} definition={form.definition}
+            <AnswerForm key={`${form.id}:${form.version}:${Boolean(appliedAt)}:${Boolean(updatePending)}`} definition={form.definition}
                 publishedVersion={form.version} initialValues={values}
-                notice={receipt || (versionChanged && (
-                    <Alert variant="destructive">
-                        <AlertDescription className="flex flex-wrap items-center gap-2">
-                            The application form changed.
-                            <Button type="button" size="sm" variant="outline" disabled={application.isFetching} onClick={async () => {
-                                const result = await application.refetch();
-                                if (result.isSuccess) setVersionChanged(false);
-                            }}>Open current form</Button>
-                        </AlertDescription>
-                    </Alert>
-                ))}
-                action={appliedAt || versionChanged ? undefined : {
+                notice={<>
+                    {notice}
+                    {versionChanged && (
+                        <Alert variant="destructive">
+                            <AlertDescription className="flex flex-wrap items-center gap-2">
+                                The application form changed.
+                                <Button type="button" size="sm" variant="outline" disabled={application.isFetching} onClick={async () => {
+                                    const result = await application.refetch();
+                                    if (result.isSuccess) setVersionChanged(false);
+                                }}>Open current form</Button>
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                </>}
+                action={versionChanged || (appliedAt && !updatePending) ? undefined : {
                     run: submit,
-                    label: "Submit application",
+                    label: updatePending ? "Save updated application" : "Submit application",
                     pendingLabel: "Submitting…",
                     errorMessage: "Could not submit your application. Please try again.",
                 }} />

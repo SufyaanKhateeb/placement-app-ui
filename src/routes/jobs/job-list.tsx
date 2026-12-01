@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { api } from "@/config/api";
 import { requestError } from "@/routes/forms/api";
-import { adminJobPath, adminJobsKey, jobApplicantsPath, jobDetailKey, listJobs, manageJobsPath, recipientLabel, studentJobsPath, type AdminJob, type DeliveredJob } from "./api";
+import { adminJobPath, adminJobsKey, applicationUpdatesKey, applicationUpdatesPath, jobApplicantsPath, jobApplicationPath, jobDetailKey, listJobs, manageJobsPath, recipientLabel, studentJobsPath, type AdminJob, type DeliveredJob, type PendingApplicationUpdate } from "./api";
 import { JobCard } from "./job-card";
 import { JobApplication } from "./job-application";
 
@@ -107,6 +107,7 @@ export function StudentJobsPage() {
     return (
         <section className="workspace-page mx-auto max-w-3xl">
             <h1 className="text-xl font-semibold">Job opportunities</h1>
+            {user && <ApplicationUpdates userId={user.id} />}
             {!jobs.isError && !ready && <p role="status">Loading jobs…</p>}
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load job opportunities.")}</AlertDescription></Alert>}
             {ready && items.length === 0 && <JobsEmpty />}
@@ -120,6 +121,52 @@ export function StudentJobsPage() {
                     onClick={() => void jobs.fetchNextPage()}>Load more</Button>
             )}
         </section>
+    );
+}
+
+function ApplicationUpdates({ userId }: { userId: number }) {
+    const updates = useInfiniteQuery({
+        queryKey: applicationUpdatesKey(userId),
+        queryFn: ({ pageParam, signal }) => listJobs<PendingApplicationUpdate>(applicationUpdatesPath, pageParam, signal),
+        initialPageParam: undefined as number | undefined,
+        getNextPageParam: page => page.nextBefore,
+        staleTime: 0,
+        retry: false,
+    });
+    if (!updates.isFetchedAfterMount) return null;
+    const items = updates.data?.pages.flatMap(page => page.items) ?? [];
+    if (items.length === 0 && !updates.isError) return null;
+
+    return (
+        <div className="flex flex-col gap-2">
+            {items.length > 0 && !updates.isRefetchError && (
+                <Alert role="region" aria-labelledby="application-updates-heading">
+                    <h2 id="application-updates-heading" className="mb-1 text-sm font-semibold">Application updates</h2>
+                    <AlertDescription>These employers have new or changed questions. Update your application before the deadline.</AlertDescription>
+                    <ul className="divide-y">
+                        {items.map(job => (
+                            <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                                <span className="min-w-0 break-words text-sm">{job.title}{job.company && " · " + job.company}</span>
+                                <Button size="sm" variant="outline" asChild>
+                                    <Link to={jobApplicationPath(job.id)} aria-label={`Update application for ${job.title}`}>Update application</Link>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                    {updates.hasNextPage && (
+                        <Button type="button" size="sm" variant="outline" className="mt-2"
+                            disabled={updates.isFetching} onClick={() => void updates.fetchNextPage()}>Load more application updates</Button>
+                    )}
+                </Alert>
+            )}
+            {updates.isError && (
+                <Alert variant="destructive"><AlertDescription className="flex flex-wrap items-center gap-2">
+                    {requestError(updates.error, "Could not load application updates.")}
+                    <Button type="button" size="sm" variant="outline" disabled={updates.isFetching}
+                        onClick={() => void updates.refetch()}>Retry</Button>
+                </AlertDescription></Alert>
+            )}
+        </div>
     );
 }
 

@@ -20,6 +20,8 @@ test("a student records an application and sees the receipt after reloading", as
         const path = new URL(route.request().url()).pathname;
         if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
             await route.fulfill({ json: { ...account, role: "user", permissions: [] } });
+        } else if (path === "/api/v1/jobs/application-updates") {
+            await route.fulfill({ json: { items: [] } });
         } else if (path === "/api/v1/jobs") {
             await route.fulfill({ json: { items: [
                 { ...job, appliedAt: recordedAt },
@@ -95,6 +97,8 @@ for (const width of [1440, 390]) {
             const path = new URL(route.request().url()).pathname;
             if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
                 await route.fulfill({ json: { ...account, role: "user", permissions: [] } });
+            } else if (path === "/api/v1/jobs/application-updates") {
+                await route.fulfill({ json: { items: [] } });
             } else if (path === "/api/v1/jobs") {
                 await route.fulfill({ json: { items: [
                     { ...job, applicationFormId: form.id, applicationFormVersion: form.version, applicationInstructions: "Prepare your CV.",
@@ -145,6 +149,103 @@ for (const width of [1440, 390]) {
         await page.getByRole("link", { name: "Job opportunities" }).press("Enter");
         await expect(card.getByRole("status")).toContainText("Application recorded");
         expect(submissions).toBe(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+}
+
+for (const width of [1440, 390]) {
+    test(`an older application can be updated twice by keyboard at ${width}px`, async ({ page }) => {
+        let current = form;
+        let savedVersion = 0;
+        let values: FormAnswers = {};
+        const newerJob = { ...job, id: 55, title: "Newer job" };
+        await page.setViewportSize({ width, height: 844 });
+        await page.route("**/api/v1/**", async route => {
+            const { pathname } = new URL(route.request().url());
+            switch (pathname) {
+                case "/api/v1/auth/sessions/current/renewals":
+                case "/api/v1/users/me":
+                    await route.fulfill({ json: { ...account, role: "user", permissions: [] } });
+                    break;
+                case "/api/v1/jobs":
+                    await route.fulfill({ json: { items: [newerJob], nextBefore: newerJob.id } });
+                    break;
+                case "/api/v1/jobs/application-updates":
+                    await route.fulfill({ json: { items: savedVersion !== current.version
+                        ? [{ id: job.id, title: job.title, company: job.company }] : [] } });
+                    break;
+                case "/api/v1/jobs/31/application": {
+                    if (route.request().method() === "GET") {
+                        await route.fulfill({ json: { form: current, appliedAt, jobTitle: job.title, company: job.company, values,
+                            updatePending: savedVersion !== current.version } });
+                        break;
+                    }
+                    const body = route.request().postDataJSON();
+                    expect(body).toMatchObject({ update: true, formId: form.id });
+                    if (body.version !== current.version) {
+                        await route.fulfill({ status: 409, json: { code: "version_changed" } });
+                        break;
+                    }
+                    if (current.definition.fields.some(field => field.required && !body.values[field.id])) {
+                        await route.fulfill({ status: 422, json: { code: "invalid_answers", errors: { question: "Enter an answer." } } });
+                        break;
+                    }
+                    values = body.values;
+                    savedVersion = body.version;
+                    await route.fulfill({ json: { appliedAt } });
+                    break;
+                }
+                default:
+                    throw new Error("Unexpected request " + pathname);
+            }
+        });
+
+        const pending = page.getByRole("region", { name: "Application updates" });
+        const openUpdate = pending.getByRole("link", { name: "Update application for Software intern" });
+        const save = page.getByRole("button", { name: "Save updated application" });
+        const question = page.getByLabel(/Why this role/);
+        await page.goto("/jobs");
+        await expect(page.getByRole("article").filter({ hasText: job.title })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Apply", exact: true })).toHaveCount(1);
+        await expect(openUpdate).toBeVisible();
+        await page.reload();
+        await openUpdate.press("Enter");
+        await expect(question).toHaveValue("");
+        await save.press("Enter");
+        await expect(question).toHaveAttribute("aria-invalid", "true");
+        await question.fill("I enjoy Go");
+        await save.press("Enter");
+        await expect(page.getByRole("status").filter({ hasText: "Application updated." }).locator("time"))
+            .toHaveAttribute("datetime", appliedAt);
+        await expect(question).toBeDisabled();
+
+        const back = page.getByRole("link", { name: "Job opportunities" });
+        await back.press("Enter");
+        await expect(page.getByRole("article").filter({ hasText: newerJob.title })).toBeVisible();
+        await expect(pending).toHaveCount(0);
+        const newField = { id: "start", label: "When can you start?", type: "text", required: true } as const;
+        current = { ...form, version: 3, definition: { ...form.definition, fields: [...form.definition.fields, newField] } };
+        await page.reload();
+        await openUpdate.press("Enter");
+        await expect(question).toHaveValue("I enjoy Go");
+        await expect(page.getByLabel(/When can you start/)).toHaveValue("");
+
+        current = { ...current, version: 4, definition: { ...form.definition, fields: [
+            ...form.definition.fields, { ...newField, label: "What is your earliest start date?" },
+        ] } };
+        await page.getByLabel(/When can you start/).fill("Next month");
+        await save.press("Enter");
+        await page.getByRole("button", { name: "Open current form" }).press("Enter");
+        await expect(question).toHaveValue("I enjoy Go");
+        const latestQuestion = page.getByLabel(/earliest start date/);
+        await expect(latestQuestion).toHaveValue("");
+        await latestQuestion.fill("June 1");
+        await save.press("Enter");
+        await expect(latestQuestion).toBeDisabled();
+        expect(values).toEqual({ question: "I enjoy Go", start: "June 1" });
+        await back.press("Enter");
+        await expect(page.getByRole("article").filter({ hasText: newerJob.title })).toBeVisible();
+        await expect(pending).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
 }

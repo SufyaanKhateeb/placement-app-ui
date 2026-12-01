@@ -4,6 +4,8 @@ import type { FormAnswers, PublishedForm, RoleChoice } from "@/routes/forms/api"
 
 export const manageJobsPath = "/admin/jobs";
 export const studentJobsPath = "/jobs";
+export const applicationUpdatesPath = studentJobsPath + "/application-updates";
+export const applicationUpdatesKey = (userId?: number) => ["applicationUpdates", userId] as const;
 export const adminJobsKey = ["adminJobs"] as const;
 
 export type PostKind = "post" | "job";
@@ -32,7 +34,8 @@ export type Job = JobDraft & { id: number; publishedAt?: string };
 export type ApplicationReceipt = { appliedAt: string; formSelfReported?: boolean };
 export type DeliveredJob = Job & Partial<ApplicationReceipt> & { acceptsApplications: boolean };
 export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string; hasAnswers?: boolean };
-export type ApplicationView = { appliedAt?: string; form?: PublishedForm; values?: FormAnswers; jobTitle?: string; company?: string };
+export type ApplicationView = { appliedAt?: string; form?: PublishedForm; values?: FormAnswers; jobTitle?: string; company?: string; updatePending?: boolean };
+export type PendingApplicationUpdate = Pick<Job, "id" | "title" | "company">;
 export type ApplicationFormChoice = { id: number; title: string; version: number };
 export type JobAudience = { verifiedUsers: boolean; roleIds: number[] };
 export type AdminJob = Job & { revision: number; applicationRevision: number; recipientCount: number; audience?: JobAudience };
@@ -44,7 +47,7 @@ export const jobApplicantsPath = (id: number) => adminJobPath(id) + "/applicants
 export const jobApplicationPath = (id: number) => studentJobsPath + "/" + id + "/application";
 export const applicationFormsPath = manageJobsPath + "/application-forms";
 
-export async function applyForJob(id: number, application?: { formId: number; version: number; values: FormAnswers }) {
+export async function applyForJob(id: number, application?: { formId: number; version: number; values: FormAnswers; update?: boolean }) {
     return (await api.put<ApplicationReceipt>(jobApplicationPath(id), application)).data;
 }
 
@@ -58,7 +61,7 @@ export function recipientLabel(count: number) {
     return new Intl.NumberFormat().format(count) + (count === 1 ? " student" : " students");
 }
 
-export async function listJobs<T extends Job>(path: string, before: number | undefined, signal: AbortSignal) {
+export async function listJobs<T>(path: string, before: number | undefined, signal: AbortSignal) {
     return (await api.get<JobPage<T>>(path, { params: { before }, signal })).data;
 }
 export const audienceRolesKey = ["jobAudienceRoles"] as const;
