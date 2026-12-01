@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { AdminJob, JobAudience } from "../src/routes/jobs/api";
+import type { AdminForm, PublishedForm } from "../src/routes/forms/api";
 
 const roles = [
     { id: 4, key: "engineering", name: "Engineering students" },
@@ -9,6 +10,20 @@ const draft: AdminJob = {
     id: 31, kind: "job", location: "", revision: 1, applicationRevision: 1, recipientCount: 0, company: "Northstar", title: "Software intern",
     description: "Join the product team.", requirements: "", contact: "", applicationInstructions: "",
 };
+const applicationForm: PublishedForm = {
+    id: 41, version: 2,
+    definition: {
+        title: "Company questions", description: "", fields: [{ id: "question", label: "Why this role?", type: "text", required: true }],
+    },
+};
+const formChoices = [{ id: applicationForm.id, version: applicationForm.version, title: applicationForm.definition.title }];
+
+async function selectApplicationForm(page: Page) {
+    const picker = page.getByRole("combobox", { name: "Application form (optional)" });
+    await expect(picker.getByRole("option", { name: "Company questions (v2)" })).toBeAttached();
+    await picker.press("ArrowDown");
+    await expect(picker).toHaveValue("41:2");
+}
 
 for (const scenario of [
     { name: "role-only", width: 1440, audience: { verifiedUsers: false, roleIds: [4] }, estimate: 11, delivered: 11 },
@@ -18,8 +33,6 @@ for (const scenario of [
 ] satisfies { name: string; width: number; audience: JobAudience; estimate: number; delivered: number }[]) {
     test(`admins review and publish a ${scenario.name} draft`, async ({ page }) => {
         const blank = scenario.name === "blank post";
-        const formUrl = scenario.width === 390 ? "https://forms.gle/Responder_123"
-            : "https://docs.google.com/forms/d/e/Responder_456/viewform?usp=pp_url&entry.123=CV%20ready";
         const textLabel = blank ? "Post text" : "About the role";
         const postText = blank ? "Placement briefing. ".repeat(16) + "Details at https://example.invalid/briefing." : "Work on a student-facing product.";
         await page.setViewportSize({ width: scenario.width, height: 844 });
@@ -41,6 +54,10 @@ for (const scenario of [
                 await route.fulfill({ json: posting });
             } else if (path.endsWith("/audience-roles")) {
                 await route.fulfill({ json: roles });
+            } else if (path.endsWith("/application-forms")) {
+                await route.fulfill({ json: formChoices });
+            } else if (path.endsWith("/application-forms/41/2")) {
+                await route.fulfill({ json: applicationForm });
             } else if (path.endsWith("/audience-preview")) {
                 const audience = route.request().postDataJSON() as JobAudience;
                 const count = JSON.stringify(audience) === JSON.stringify(scenario.audience) ? scenario.estimate : 1;
@@ -89,11 +106,7 @@ for (const scenario of [
             await page.getByLabel("Post location").fill("Room 104");
         } else {
             await page.getByLabel("Application notes (optional)").fill("Send a CV to the placement office.");
-            const form = page.getByLabel("Google Forms link (optional)");
-            await form.fill("https://docs.google.com/forms/d/PrivateForm/edit");
-            await expect(form).toHaveAttribute("aria-invalid", "true");
-            await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
-            await form.fill(formUrl);
+            await selectApplicationForm(page);
         }
         const search = page.getByRole("searchbox", { name: "Search roles" });
         for (const role of roles.filter(role => scenario.audience.roleIds.includes(role.id))) {
@@ -121,9 +134,8 @@ for (const scenario of [
             await expect(card.getByRole("link", { name: "https://example.invalid/briefing" })).toHaveAttribute("href", "https://example.invalid/briefing");
         } else {
             await expect(card).toContainText("Send a CV to the placement office.");
-            const form = card.getByRole("link", { name: "Open Google Form (new tab)" });
-            await expect(form).toHaveAttribute("href", formUrl);
-            await expect(form).toHaveAttribute("target", "_blank");
+            await card.locator("summary").filter({ hasText: "Preview application form" }).press("Enter");
+            await expect(card.getByLabel(/Why this role/)).toBeVisible();
         }
         const audience = page.getByRole("list", { name: "Selected audience" });
         const selected = roles.filter(role => scenario.audience.roleIds.includes(role.id)).map(role => role.name);
@@ -144,11 +156,12 @@ for (const scenario of [
         await publish.press("Enter");
         await expect(page.getByRole("heading", { name: "Post published" })).toBeFocused();
         await expect(page.getByText(`Delivered to ${scenario.delivered} students.`)).toBeVisible();
+        expect(posting.applicationFormId).toBe(blank ? undefined : 41);
+        expect(posting.applicationFormVersion).toBe(blank ? undefined : 2);
     });
 }
 
 test("a coordinator can clear stale notes and attach a form without republishing", async ({ page }) => {
-    const formUrl = "https://forms.gle/Responder_123";
     let posting: AdminJob = {
         ...draft, applicationInstructions: "clik apply", publishedAt: "2026-12-01T12:00:00Z", recipientCount: 12,
         audience: { verifiedUsers: true, roleIds: [] },
@@ -165,11 +178,15 @@ test("a coordinator can clear stale notes and attach a form without republishing
             await route.fulfill({ json: posting });
         } else if (path.endsWith("/audience-roles")) {
             await route.fulfill({ json: roles });
+        } else if (path.endsWith("/application-forms")) {
+            await route.fulfill({ json: formChoices });
+        } else if (path.endsWith("/application-forms/41/2")) {
+            await route.fulfill({ json: applicationForm });
         } else if (path.endsWith("/31/application-details")) {
             expect(route.request().method()).toBe("PUT");
             const { revision, ...details } = route.request().postDataJSON();
             expect(revision).toBe(posting.applicationRevision);
-            expect(details).toEqual({ applicationInstructions: "", applicationFormUrl: formUrl });
+            expect(details).toEqual({ applicationInstructions: "", applicationFormId: 41, applicationFormVersion: 2 });
             posting = { ...posting, ...details, applicationRevision: revision + 1 };
             await route.fulfill({ json: posting });
         } else {
@@ -183,17 +200,71 @@ test("a coordinator can clear stale notes and attach a form without republishing
     const editor = page.getByRole("button", { name: "Edit application details" });
     await editor.press("Enter");
     await page.keyboard.press("Tab");
-    const form = page.getByLabel("Google Forms link (optional)");
+    const form = page.getByRole("combobox", { name: "Application form (optional)" });
     await expect(form).toBeFocused();
-    await form.fill(formUrl);
+    await selectApplicationForm(page);
     await page.getByLabel("Application notes (optional)").clear();
     await page.getByRole("button", { name: "Save application details" }).press("Enter");
     await expect(page.getByText("Application details saved.")).toBeVisible();
     await expect(page.getByText("clik apply")).toHaveCount(0);
     await expect(page.getByText("Delivered to 12 students.")).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("link", { name: "Open Google Form (new tab)" })).toHaveAttribute("href", formUrl);
+    await expect(page.locator("summary").filter({ hasText: "Preview application form" })).toContainText("Company questions");
     await expect(page.getByText("clik apply")).toHaveCount(0);
+});
+
+test("admins create and publish a job application form with the existing builder", async ({ page }) => {
+    let form: AdminForm = {
+        id: 41, revision: 1, jobApplication: true, draft: { title: "Untitled form", description: "", fields: [] },
+        publishedVersion: 0, published: null,
+    };
+    await page.route("**/api/v1/**", async route => {
+        const path = new URL(route.request().url()).pathname;
+        switch (path) {
+            case "/api/v1/auth/sessions/current/renewals":
+            case "/api/v1/users/me":
+                await route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
+                    role: "admin", permissions: ["forms.manage"], verified: false } });
+                break;
+            case "/api/v1/admin/forms":
+                if (route.request().method() === "POST") {
+                    expect(route.request().postDataJSON()).toEqual({ jobApplication: true });
+                    await route.fulfill({ status: 201, json: form });
+                } else {
+                    await route.fulfill({ json: [] });
+                }
+                break;
+            case "/api/v1/admin/forms/41":
+                await route.fulfill({ json: form });
+                break;
+            case "/api/v1/admin/forms/41/draft": {
+                const payload = route.request().postDataJSON();
+                form = { ...form, draft: payload.draft, revision: form.revision + 1 };
+                await route.fulfill({ json: { draft: form.draft, revision: form.revision } });
+                break;
+            }
+            case "/api/v1/admin/forms/41/versions":
+                expect(route.request().postDataJSON()).toEqual({ revision: form.revision });
+                form = { ...form, published: form.draft, draft: null, publishedVersion: 1, revision: form.revision + 1 };
+                await route.fulfill({ status: 201, json: form });
+                break;
+            default:
+                throw new Error("Unexpected request " + path);
+        }
+    });
+    await page.goto("/admin/forms");
+    await page.getByRole("button", { name: "New job application form" }).press("Enter");
+    await expect(page.getByText("Job application form", { exact: true })).toBeVisible();
+    await page.getByLabel("Title", { exact: true }).fill("Company questions");
+    await page.getByRole("button", { name: "Add field" }).press("Enter");
+    await page.getByRole("menuitem", { name: "Text", exact: true }).press("Enter");
+    await page.getByLabel("Field label").fill("Why this role?");
+    await page.getByRole("checkbox", { name: "Required answer" }).press("Space");
+    await page.getByRole("button", { name: "Save draft" }).press("Enter");
+    await expect(page.getByText("Draft saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Publish", exact: true }).press("Enter");
+    await expect(page.getByText("Published version 1.")).toBeVisible();
+    expect(form.published?.fields[0]).toMatchObject({ label: "Why this role?", type: "text", required: true });
 });
 
 test("student feed rechecks access before showing cached jobs and blocks the composer", async ({ page }) => {

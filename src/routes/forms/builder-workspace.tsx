@@ -27,6 +27,7 @@ const fieldIcons = {
 type Props = {
     draft: FormDefinition;
     formID: number;
+    jobApplication?: boolean;
     selectedID: string | null;
     disabled: boolean;
     onSelect: (id: string | null) => void;
@@ -37,7 +38,7 @@ type Props = {
     onRemove: (id: string) => void;
 };
 
-export function BuilderWorkspace({ draft, formID, selectedID, disabled, onSelect, onDetails, onAdd, onUpdate, onMove, onRemove }: Props) {
+export function BuilderWorkspace({ draft, formID, jobApplication, selectedID, disabled, onSelect, onDetails, onAdd, onUpdate, onMove, onRemove }: Props) {
     const index = draft.fields.findIndex(field => field.id === selectedID);
     const selected = draft.fields[index];
 
@@ -183,8 +184,12 @@ export function BuilderWorkspace({ draft, formID, selectedID, disabled, onSelect
                                     onChange={event => onDetails({ description: event.target.value })} />
                             </Field>
                         </FieldGroup>
-                        <Separator />
-                        <ApprovalSettingsEditor formID={formID} settings={draft} disabled={disabled} onChange={onDetails} />
+                        {!jobApplication && (
+                            <>
+                                <Separator />
+                                <ApprovalSettingsEditor formID={formID} settings={draft} disabled={disabled} onChange={onDetails} />
+                            </>
+                        )}
                     </FieldSet>
                 )}
             </aside>

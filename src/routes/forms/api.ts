@@ -47,6 +47,7 @@ export type FormSummary = {
     publishedVersion: number;
     submissionStatus?: SubmissionStatus;
     requiresApprovalGrant?: boolean;
+    jobApplication?: boolean;
 };
 
 export type AdminForm = {
@@ -55,6 +56,7 @@ export type AdminForm = {
     draft: FormDefinition | null;
     publishedVersion: number;
     published: FormDefinition | null;
+    jobApplication?: boolean;
 };
 
 export type PublishedForm = {

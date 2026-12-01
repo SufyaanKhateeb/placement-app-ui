@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { JobDraft, PostKind } from "./api";
+import type { ApplicationFormSelection, JobDraft, PostKind } from "./api";
 import { ApplicationFields } from "./application-fields";
 
 const emojiChoices = [
@@ -16,10 +16,11 @@ const emojiChoices = [
     { symbol: "✅", label: "Check mark" },
 ];
 
-export function PostEditor({ draft, deadlineText, onChange, onKindChange, onDeadlineChange }: {
+export function PostEditor({ draft, deadlineText, onChange, onFormChange, onKindChange, onDeadlineChange }: {
     draft: JobDraft;
     deadlineText: string;
-    onChange: (field: Exclude<keyof JobDraft, "kind">, value: string) => void;
+    onChange: (field: Exclude<keyof JobDraft, "kind" | keyof ApplicationFormSelection>, value: string) => void;
+    onFormChange: (selection: ApplicationFormSelection) => void;
     onKindChange: (kind: PostKind) => void;
     onDeadlineChange: (value: string) => void;
 }) {
@@ -123,7 +124,8 @@ export function PostEditor({ draft, deadlineText, onChange, onKindChange, onDead
                                 onChange={event => onChange("contact", event.target.value)} />
                         </Field>
                     </div>
-                    <ApplicationFields details={draft} onChange={onChange} />
+                    <ApplicationFields details={draft} onFormChange={onFormChange}
+                        onNotesChange={value => onChange("applicationInstructions", value)} />
                 </FieldGroup>
             )}
         </FieldGroup>

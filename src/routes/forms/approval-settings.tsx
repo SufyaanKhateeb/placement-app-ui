@@ -22,7 +22,7 @@ export function ApprovalSettingsEditor({ formID, settings, disabled, onChange }:
         enabled: needsTarget,
         retry: false,
     });
-    const targets = forms.data?.filter(form => form.id !== formID && form.publishedVersion > 0 && form.requiresApprovalGrant) ?? [];
+    const targets = forms.data?.filter(form => !form.jobApplication && form.id !== formID && form.publishedVersion > 0 && form.requiresApprovalGrant) ?? [];
     const roles = useQuery({
         queryKey: ["access", "approval-roles"],
         queryFn: async () => (await api.get<RoleChoice[]>(adminFormsPath + "/approval-roles")).data,

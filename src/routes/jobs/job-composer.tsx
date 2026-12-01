@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Eye, Send } from "lucide-react";
+import { ArrowLeft, Eye, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -10,8 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldDescription } from "@/components/ui/field";
 import { api } from "@/config/api";
-import { requestError } from "@/routes/forms/api";
-import { adminJobPath, adminJobsKey, audienceRolesKey, getAudienceRoles, jobApplicantsPath, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, validApplicationForm, type AdminJob, type JobAudience, type JobDraft } from "./api";
+import { requestError, type PublishedForm } from "@/routes/forms/api";
+import { FormPreview } from "@/routes/forms/form-preview";
+import { adminJobPath, adminJobsKey, applicationFormsPath, audienceRolesKey, getAudienceRoles, jobApplicantsPath, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, type AdminJob, type ApplicationFormSelection, type JobAudience, type JobDraft } from "./api";
 import { ApplicationFields } from "./application-fields";
 import { AudienceEstimate, AudiencePicker, AudienceSummary } from "./audience-picker";
 import { JobCard } from "./job-card";
@@ -41,7 +42,8 @@ function editableDraft(job: AdminJob): JobDraft {
         deadline: job.deadline,
         contact: job.contact,
         applicationInstructions: job.applicationInstructions,
-        applicationFormUrl: job.applicationFormUrl,
+        applicationFormId: job.applicationFormId,
+        applicationFormVersion: job.applicationFormVersion,
     };
 }
 
@@ -95,7 +97,6 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     const hasAudience = audience.verifiedUsers || audience.roleIds.length > 0;
     const isJob = draft.kind === "job";
     const ready = draft.description.trim() && (!isJob || (draft.company.trim() && draft.title.trim()));
-    const validForm = !isJob || validApplicationForm(draft.applicationFormUrl);
     const preview: JobDraft = {
         ...draft,
         location: draft.location.trim(),
@@ -105,7 +106,8 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         requirements: isJob ? draft.requirements.trim() : "",
         contact: isJob ? draft.contact.trim() : "",
         applicationInstructions: isJob ? draft.applicationInstructions.trim() : "",
-        applicationFormUrl: isJob ? draft.applicationFormUrl?.trim() || undefined : undefined,
+        applicationFormId: isJob ? draft.applicationFormId : undefined,
+        applicationFormVersion: isJob ? draft.applicationFormVersion : undefined,
         deadline: isJob ? draftDeadline(deadlineText, draft.deadline) : undefined,
     };
 
@@ -151,7 +153,8 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         mutationFn: async () => (await api.put<AdminJob>(adminJobPath(job.id) + "/application-details", {
             revision: job.applicationRevision,
             applicationInstructions: preview.applicationInstructions,
-            applicationFormUrl: preview.applicationFormUrl ?? "",
+            applicationFormId: preview.applicationFormId,
+            applicationFormVersion: preview.applicationFormVersion,
         })).data,
         onSuccess: next => {
             acceptJob(next);
@@ -160,8 +163,13 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         },
     });
 
-    function updateDraft(field: Exclude<keyof JobDraft, "kind">, value: string) {
+    function updateDraft(field: Exclude<keyof JobDraft, "kind" | keyof ApplicationFormSelection>, value: string) {
         setDraft(current => ({ ...current, [field]: value }));
+        setSaved(false);
+    }
+
+    function updateForm(selection: ApplicationFormSelection) {
+        setDraft(current => ({ ...current, ...selection }));
         setSaved(false);
     }
 
@@ -173,7 +181,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
 
     function review(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (ready && hasAudience && validForm) {
+        if (ready && hasAudience) {
             void estimate.refetch();
             changeStep(true);
         }
@@ -195,7 +203,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 <>
                     <p role="status" className="text-sm font-medium">Delivered to {recipientLabel(job.recipientCount)}.</p>
                     <AudienceSummary audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
-                    <JobCard job={job}><ApplicationPreviewLink url={job.applicationFormUrl} /></JobCard>
+                    <JobCard job={job}><ApplicationPreview selection={job} /></JobCard>
                     {job.kind === "job" && (
                         <>
                             <Button type="button" variant="outline" className="self-start" aria-expanded={editingApplication}
@@ -212,13 +220,14 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                                 {editingApplication && (
                                     <form className="flex flex-col gap-4 rounded-lg border p-4" onSubmit={event => {
                                         event.preventDefault();
-                                        if (validForm && !updateApplication.isPending) updateApplication.mutate();
+                                        if (!updateApplication.isPending) updateApplication.mutate();
                                     }}>
-                                        <ApplicationFields details={draft} onChange={updateDraft} />
+                                        <ApplicationFields details={draft} onFormChange={updateForm}
+                                            onNotesChange={value => updateDraft("applicationInstructions", value)} />
                                         {updateApplication.isError && (
                                             <Alert variant="destructive"><AlertDescription>{requestError(updateApplication.error, "Could not save application details.")}</AlertDescription></Alert>
                                         )}
-                                        <Button type="submit" className="self-start" disabled={!validForm || updateApplication.isPending}>
+                                        <Button type="submit" className="self-start" disabled={updateApplication.isPending}>
                                             {updateApplication.isPending ? "Saving…" : "Save application details"}
                                         </Button>
                                         {saved && <p role="status" className="text-sm text-muted-foreground">Application details saved.</p>}
@@ -235,7 +244,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 </>
             ) : reviewing ? (
                 <div className="flex flex-col gap-5">
-                    <JobCard job={preview}><ApplicationPreviewLink url={preview.applicationFormUrl} /></JobCard>
+                    <JobCard job={preview}><ApplicationPreview selection={preview} /></JobCard>
                     <section aria-label="Audience review" className="flex flex-col gap-3 rounded-lg border p-4">
                         <h2 className="text-sm font-semibold">Audience</h2>
                         <AudienceSummary audience={audience} roles={roles.data ?? []} />
@@ -252,7 +261,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 </div>
             ) : (
                 <form className="flex min-w-0 flex-col gap-6" onSubmit={review}>
-                    <PostEditor draft={draft} deadlineText={deadlineText} onChange={updateDraft}
+                    <PostEditor draft={draft} deadlineText={deadlineText} onChange={updateDraft} onFormChange={updateForm}
                         onKindChange={kind => {
                             setDraft(current => ({ ...current, kind }));
                             setSaved(false);
@@ -272,10 +281,10 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                         {hasAudience && <AudienceEstimate estimate={estimate} />}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Button type="button" variant="outline" disabled={write.isPending || !validForm} onClick={() => write.mutate(false)}>
+                        <Button type="button" variant="outline" disabled={write.isPending} onClick={() => write.mutate(false)}>
                             {write.isPending ? "Saving…" : "Save draft"}
                         </Button>
-                        <Button type="submit" disabled={write.isPending || !ready || !hasAudience || !validForm}>
+                        <Button type="submit" disabled={write.isPending || !ready || !hasAudience}>
                             <Eye data-icon="inline-start" aria-hidden="true" />Preview and review
                         </Button>
                     </div>
@@ -287,13 +296,23 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     );
 }
 
-function ApplicationPreviewLink({ url }: { url?: string }) {
-    if (!url) return null;
+function ApplicationPreview({ selection }: { selection: ApplicationFormSelection }) {
+    const { applicationFormId: id, applicationFormVersion: version } = selection;
+    const form = useQuery({
+        queryKey: ["jobApplicationFormPreview", id, version],
+        queryFn: async ({ signal }) => (await api.get<PublishedForm>(`${applicationFormsPath}/${id}/${version}`, { signal })).data,
+        enabled: Boolean(id && version),
+        retry: false,
+    });
+    if (!id || !version) return null;
     return (
-        <Button variant="outline" size="sm" className="self-start" asChild>
-            <a href={url} target="_blank" rel="noopener noreferrer">
-                Open Google Form (new tab)<ExternalLink data-icon="inline-end" aria-hidden="true" />
-            </a>
-        </Button>
+        <details className="rounded-md border p-3">
+            <summary className="cursor-pointer text-sm font-medium">Preview application form{form.data && " · " + form.data.definition.title}</summary>
+            <div className="mt-4">
+                {form.isPending && <p role="status">Loading application form…</p>}
+                {form.isError && <Alert variant="destructive"><AlertDescription>{requestError(form.error, "Could not load the application form.")}</AlertDescription></Alert>}
+                {form.data && <FormPreview key={id + ":" + version} definition={form.data.definition} />}
+            </div>
+        </details>
     );
 }
