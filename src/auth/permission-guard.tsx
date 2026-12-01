@@ -3,11 +3,11 @@ import { Link, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useGetUserQuery } from "./queryHooks";
 
-export function PermissionGuard({ permission, children }: PropsWithChildren<{ permission: string }>) {
+export function PermissionGuard({ permission, admin = false, children }: PropsWithChildren<{ permission: string; admin?: boolean }>) {
     const { data: user, isPending } = useGetUserQuery({ queryKey: ["getUser"] });
     if (isPending) return <p role="status" className="px-6 py-8">Checking your session…</p>;
     if (!user) return <Navigate to="/admin/login" replace />;
-    if (user.permissions.includes(permission)) return children;
+    if ((!admin || user.role === "admin") && user.permissions.includes(permission)) return children;
 
     return (
         <section className="workspace-page max-w-lg">

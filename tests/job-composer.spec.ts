@@ -1,0 +1,167 @@
+import { expect, test } from "@playwright/test";
+import type { AdminJob, JobAudience } from "../src/routes/jobs/api";
+
+const roles = [
+    { id: 4, key: "engineering", name: "Engineering students" },
+    { id: 7, key: "design", name: "Design students" },
+];
+const draft: AdminJob = {
+    id: 31, kind: "job", location: "", revision: 1, recipientCount: 0, company: "Northstar", title: "Software intern",
+    description: "Join the product team.", requirements: "", contact: "", applicationInstructions: "",
+};
+
+for (const scenario of [
+    { name: "role-only", width: 1440, audience: { verifiedUsers: false, roleIds: [4] }, estimate: 11, delivered: 11 },
+    { name: "verified-only", width: 390, audience: { verifiedUsers: true, roleIds: [] }, estimate: 23, delivered: 23 },
+    { name: "combined", width: 390, audience: { verifiedUsers: true, roleIds: [4, 7] }, estimate: 23, delivered: 22 },
+    { name: "blank post", width: 390, audience: { verifiedUsers: true, roleIds: [] }, estimate: 23, delivered: 23 },
+] satisfies { name: string; width: number; audience: JobAudience; estimate: number; delivered: number }[]) {
+    test(`admins review and publish a ${scenario.name} draft`, async ({ page }) => {
+        const blank = scenario.name === "blank post";
+        const textLabel = blank ? "Post text" : "About the role";
+        const postText = blank ? "Placement briefing. ".repeat(16) + "Details at https://example.invalid/briefing." : "Work on a student-facing product.";
+        await page.setViewportSize({ width: scenario.width, height: 844 });
+        let posting = { ...draft };
+        await page.route("**/api/v1/**", async route => {
+            const path = new URL(route.request().url()).pathname;
+            if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+                await route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
+                    role: "admin", permissions: ["jobs.publish"], verified: false } });
+            } else if (path.endsWith("/admin/jobs")) {
+                if (route.request().method() === "POST") {
+                    expect(route.request().postDataJSON()).toEqual({ kind: "post" });
+                    posting = { ...posting, kind: "post", company: "", title: "", description: "" };
+                    await route.fulfill({ status: 201, json: posting });
+                } else {
+                    await route.fulfill({ json: { items: [posting] } });
+                }
+            } else if (path.endsWith("/31")) {
+                await route.fulfill({ json: posting });
+            } else if (path.endsWith("/audience-roles")) {
+                await route.fulfill({ json: roles });
+            } else if (path.endsWith("/audience-preview")) {
+                const audience = route.request().postDataJSON() as JobAudience;
+                const count = JSON.stringify(audience) === JSON.stringify(scenario.audience) ? scenario.estimate : 1;
+                await route.fulfill({ json: { recipientCount: count } });
+            } else if (path.endsWith("/31/draft")) {
+                const payload = route.request().postDataJSON();
+                expect(payload.revision).toBe(posting.revision);
+                posting = { ...posting, ...payload, revision: posting.revision + 1 };
+                await route.fulfill({ json: posting });
+            } else if (path.endsWith("/31/publication")) {
+                expect(route.request().postDataJSON()).toEqual({ revision: posting.revision, audience: scenario.audience });
+                posting = { ...posting, publishedAt: "2030-01-01T12:00:00Z", recipientCount: scenario.delivered, audience: scenario.audience };
+                await route.fulfill({ json: posting });
+            } else {
+                await route.fulfill({ status: 404 });
+            }
+        });
+
+        await page.goto("/admin/jobs");
+        if (blank) {
+            await page.getByRole("button", { name: "New post" }).click();
+            await expect(page.getByRole("button", { name: "Blank post" })).toHaveAttribute("aria-pressed", "true");
+            await expect(page.getByLabel("Company")).toHaveCount(0);
+        } else if (scenario.name === "role-only") {
+            await page.getByRole("button", { name: "New post" }).click();
+            await page.getByRole("button", { name: "Job opportunity", exact: true }).press("Enter");
+            await page.getByLabel("Company").fill("Northstar");
+            await page.getByLabel("Job title").fill("Software intern");
+        } else {
+            await page.getByRole("link", { name: /Software intern/ }).click();
+            await expect(page.getByLabel("Company")).toHaveValue("Northstar");
+            await expect(page.getByLabel("About the role")).toHaveValue("Join the product team.");
+        }
+        await page.getByLabel(textLabel).fill(postText);
+        await page.getByRole("button", { name: "Save draft" }).click();
+        await expect(page.getByText("Draft saved.")).toBeVisible();
+        await page.reload();
+        await expect(page.getByLabel(textLabel)).toHaveValue(postText);
+        if (blank) {
+            await expect(page.getByText(/Long post/)).toBeVisible();
+            await page.getByLabel(textLabel).press("Control+Home");
+            await page.getByRole("button", { name: "Emoji" }).press("Enter");
+            await page.getByRole("button", { name: "Insert Announcement" }).press("Enter");
+            await expect(page.getByLabel(textLabel)).toBeFocused();
+            await page.getByRole("button", { name: "Location" }).press("Enter");
+            await page.getByLabel("Post location").fill("Room 104");
+        } else {
+            await page.getByLabel("How to apply").fill("Send a CV to the placement office.");
+        }
+        const search = page.getByRole("searchbox", { name: "Search roles" });
+        for (const role of roles.filter(role => scenario.audience.roleIds.includes(role.id))) {
+            await search.fill(role.key);
+            await expect(page.getByRole("group", { name: "Matching roles" }).getByRole("checkbox")).toHaveCount(1);
+            await search.press("Tab");
+            const checkbox = page.getByRole("checkbox", { name: role.name });
+            await expect(checkbox).toBeFocused();
+            await page.keyboard.press("Space");
+            await expect(checkbox).toBeChecked();
+        }
+        if (scenario.audience.verifiedUsers) {
+            const verified = page.getByRole("checkbox", { name: "All verified users" });
+            await verified.focus();
+            await page.keyboard.press("Space");
+            await expect(verified).toBeChecked();
+        }
+        const preview = page.getByRole("button", { name: "Preview and review" });
+        await preview.press("Enter");
+        await expect(page.getByRole("heading", { name: "Review post" })).toBeFocused();
+        const card = page.getByRole("article");
+        if (blank) {
+            await expect(card).toContainText("📢");
+            await expect(card).toContainText("Room 104");
+            await expect(card.getByRole("link", { name: "https://example.invalid/briefing" })).toHaveAttribute("href", "https://example.invalid/briefing");
+        } else {
+            await expect(card).toContainText("Send a CV to the placement office.");
+        }
+        const audience = page.getByRole("list", { name: "Selected audience" });
+        const selected = roles.filter(role => scenario.audience.roleIds.includes(role.id)).map(role => role.name);
+        await expect(audience.getByRole("listitem")).toHaveText(scenario.audience.verifiedUsers ? ["All verified users", ...selected] : selected);
+        await expect(page.getByText(`Estimated delivery to ${scenario.estimate} students`)).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(scenario.width);
+
+        await page.getByRole("button", { name: "Back to editor" }).press("Enter");
+        await expect(page.getByRole("heading", { name: "Compose post" })).toBeFocused();
+        if (blank) {
+            await expect(page.getByLabel("Post location")).toHaveValue("Room 104");
+        } else {
+            await expect(page.getByLabel("How to apply")).toHaveValue("Send a CV to the placement office.");
+        }
+        await preview.press("Enter");
+        const publish = page.getByRole("button", { name: "Publish post" });
+        await expect(publish).toBeEnabled();
+        await publish.press("Enter");
+        await expect(page.getByRole("heading", { name: "Post published" })).toBeFocused();
+        await expect(page.getByText(`Delivered to ${scenario.delivered} students.`)).toBeVisible();
+    });
+}
+
+test("student feed rechecks access before showing cached jobs and blocks the composer", async ({ page }) => {
+    let eligible = true;
+    let finishRefresh!: () => void;
+    const refresh = new Promise<void>(resolve => { finishRefresh = resolve; });
+    await page.route("**/api/v1/**", async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+            await route.fulfill({ json: { id: 8, firstName: "Test", lastName: "Student", email: "student@example.invalid",
+                role: "user", permissions: ["jobs.publish"], verified: true } });
+        } else if (path === "/api/v1/jobs") {
+            if (!eligible) await refresh;
+            await route.fulfill({ json: { items: eligible ? [draft] : [] } });
+        } else {
+            throw new Error("Unexpected request " + path);
+        }
+    });
+    await page.goto("/jobs");
+    await expect(page.getByRole("article").getByRole("heading", { name: draft.title })).toBeVisible();
+    eligible = false;
+    await page.getByRole("link", { name: "Home", exact: true }).click();
+    await page.getByRole("link", { name: "Jobs", exact: true }).click();
+    await expect(page.getByText("Loading jobs…")).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(0);
+    finishRefresh();
+    await expect(page.getByText("No job opportunities yet")).toBeVisible();
+    await page.goto("/admin/jobs/31");
+    await expect(page.getByRole("heading", { name: "Access required" })).toBeVisible();
+});

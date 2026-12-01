@@ -1,4 +1,4 @@
-import { ClipboardList, FileText, House, Inbox, KeyRound, Shield, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, Shield, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
 import { permissions } from "@/auth/permissions";
@@ -19,6 +19,8 @@ export default function Header() {
     ];
     if (user?.permissions.includes(permissions.browseForms)) workspaceLinks.push({ to: "/forms", label: "Forms", icon: FileText });
     if (user?.permissions.includes(permissions.manageForms)) workspaceLinks.push({ to: "/admin/forms", label: "Manage forms", icon: ClipboardList });
+    if (user?.role === "user") workspaceLinks.push({ to: "/jobs", label: "Jobs", icon: BriefcaseBusiness });
+    if (user?.role === "admin" && user.permissions.includes(permissions.publishJobs)) workspaceLinks.push({ to: "/admin/jobs", label: "Manage jobs", icon: BriefcaseBusiness });
     if (user?.permissions.includes(permissions.reviewSubmissions)) workspaceLinks.push({ to: "/admin/submissions", label: "Submissions", icon: Inbox });
     if (user?.permissions.includes(permissions.manageRoles)) workspaceLinks.push({ to: "/admin/access", label: "Roles and access", icon: KeyRound });
     if (user?.role === "admin") workspaceLinks.push({ to: "/admin", label: "Admin account", end: true, icon: Shield });
