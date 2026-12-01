@@ -21,12 +21,26 @@ export type JobDraft = {
 };
 
 export type Job = JobDraft & { id: number; publishedAt?: string };
+export type DeliveredJob = Job & { acceptsApplications: boolean; appliedAt?: string };
+export type ApplicationReceipt = { appliedAt: string };
+export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string };
 export type JobAudience = { verifiedUsers: boolean; roleIds: number[] };
 export type AdminJob = Job & { revision: number; recipientCount: number; audience?: JobAudience };
 export type JobPage<T> = { items: T[]; nextBefore?: number };
 
 export const jobDetailKey = (id: number) => ["adminJob", id] as const;
 export const adminJobPath = (id: number) => manageJobsPath + "/" + id;
+export const jobApplicantsPath = (id: number) => adminJobPath(id) + "/applicants";
+
+export async function applyForJob(id: number) {
+    return (await api.put<ApplicationReceipt>(studentJobsPath + "/" + id + "/application", undefined)).data;
+}
+
+export async function listApplicants(id: number, before: number | undefined, signal: AbortSignal) {
+    return (await api.get<JobPage<Applicant> & { title: string; company: string }>(
+        jobApplicantsPath(id), { params: { before }, signal },
+    )).data;
+}
 
 export function recipientLabel(count: number) {
     return new Intl.NumberFormat().format(count) + (count === 1 ? " student" : " students");

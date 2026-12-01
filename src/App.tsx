@@ -15,6 +15,7 @@ import { PublishedFormsPage, PublishedFormPage } from "./routes/forms/published"
 import ProtectedPage from "./routes/pages/protected-page";
 import { AdminJobsPage, StudentJobsPage } from "./routes/jobs/job-list";
 import { AdminJobComposerPage } from "./routes/jobs/job-composer";
+import { JobApplicantsPage } from "./routes/jobs/job-applicants";
 import { RegisterPage } from "./routes/register/register";
 import Authenticated from "./auth/Authenticated";
 import AuthRequired from "./auth/auth-required";
@@ -84,6 +85,7 @@ const router = createBrowserRouter([
                     { path: "admin/access", element: <AccessPage /> },
                     { path: "admin/jobs", element: <AdminJobsPage /> },
                     { path: "admin/jobs/:id", element: <AdminJobComposerPage /> },
+                    { path: "admin/jobs/:id/applicants", element: <JobApplicantsPage /> },
                     { path: "jobs", element: authenticatedRequired(<StudentJobsPage />), loader: authLoader },
                     { path: "admin/invitation", element: <AdminInvitationPage /> },
                     {

@@ -1,4 +1,5 @@
 import { Building2, CalendarDays, MapPin } from "lucide-react";
+import type { PropsWithChildren } from "react";
 import type { JobDraft } from "./api";
 
 function PostText({ text }: { text: string }) {
@@ -10,7 +11,7 @@ function PostText({ text }: { text: string }) {
     );
 }
 
-export function JobCard({ job }: { job: JobDraft }) {
+export function JobCard({ job, children }: PropsWithChildren<{ job: JobDraft }>) {
     return (
         <article className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-6">
             {job.kind === "job" && <header className="flex items-start gap-3">
@@ -47,6 +48,7 @@ export function JobCard({ job }: { job: JobDraft }) {
                     {job.contact && <p className="break-words text-sm text-muted-foreground">{job.contact}</p>}
                 </section>
             )}
+            {children}
         </article>
     );
 }
