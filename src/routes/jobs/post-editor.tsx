@@ -5,6 +5,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { JobDraft, PostKind } from "./api";
+import { ApplicationFields } from "./application-fields";
 
 const emojiChoices = [
     { symbol: "📢", label: "Announcement" },
@@ -122,11 +123,7 @@ export function PostEditor({ draft, deadlineText, onChange, onKindChange, onDead
                                 onChange={event => onChange("contact", event.target.value)} />
                         </Field>
                     </div>
-                    <Field>
-                        <FieldLabel htmlFor="job-application">How to apply</FieldLabel>
-                        <Textarea id="job-application" rows={3} maxLength={5_000} value={draft.applicationInstructions}
-                            onChange={event => onChange("applicationInstructions", event.target.value)} />
-                    </Field>
+                    <ApplicationFields details={draft} onChange={onChange} />
                 </FieldGroup>
             )}
         </FieldGroup>

@@ -8,7 +8,12 @@ export const adminJobsKey = ["adminJobs"] as const;
 
 export type PostKind = "post" | "job";
 
-export type JobDraft = {
+export type ApplicationDetails = {
+    applicationInstructions: string;
+    applicationFormUrl?: string;
+};
+
+export type JobDraft = ApplicationDetails & {
     kind: PostKind;
     location: string;
     company: string;
@@ -17,23 +22,30 @@ export type JobDraft = {
     requirements: string;
     deadline?: string;
     contact: string;
-    applicationInstructions: string;
 };
 
 export type Job = JobDraft & { id: number; publishedAt?: string };
-export type DeliveredJob = Job & { acceptsApplications: boolean; appliedAt?: string };
-export type ApplicationReceipt = { appliedAt: string };
+export type ApplicationReceipt = { appliedAt: string; formSelfReported?: boolean };
+export type DeliveredJob = Job & Partial<ApplicationReceipt> & { acceptsApplications: boolean };
 export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string };
 export type JobAudience = { verifiedUsers: boolean; roleIds: number[] };
-export type AdminJob = Job & { revision: number; recipientCount: number; audience?: JobAudience };
+export type AdminJob = Job & { revision: number; applicationRevision: number; recipientCount: number; audience?: JobAudience };
 export type JobPage<T> = { items: T[]; nextBefore?: number };
 
 export const jobDetailKey = (id: number) => ["adminJob", id] as const;
 export const adminJobPath = (id: number) => manageJobsPath + "/" + id;
 export const jobApplicantsPath = (id: number) => adminJobPath(id) + "/applicants";
 
-export async function applyForJob(id: number) {
-    return (await api.put<ApplicationReceipt>(studentJobsPath + "/" + id + "/application", undefined)).data;
+export function validApplicationForm(value?: string) {
+    const url = value?.trim() ?? "";
+    if (!url) return true;
+    return url.length <= 2048 && !/%(?![\da-f]{2})/i.test(url) &&
+        /^https:\/\/(forms\.gle\/[A-Za-z0-9_-]+|docs\.google\.com\/forms\/(u\/\d+\/)?d\/(e\/)?[A-Za-z0-9_-]+\/viewform)\/?(\?[A-Za-z0-9._~!$&'()*+,;=:@/?%+-]*)?$/.test(url);
+}
+
+export async function applyForJob(id: number, submittedFormUrl?: string) {
+    return (await api.put<ApplicationReceipt>(studentJobsPath + "/" + id + "/application",
+        submittedFormUrl ? { submittedFormUrl } : undefined)).data;
 }
 
 export async function listApplicants(id: number, before: number | undefined, signal: AbortSignal) {

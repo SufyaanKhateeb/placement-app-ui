@@ -57,6 +57,7 @@ function Applicants({ id }: { id: number }) {
                             <div className="flex min-w-0 flex-col gap-1 break-words">
                                 <span className="text-sm font-medium">{applicant.firstName} {applicant.lastName}</span>
                                 <span className="text-sm text-muted-foreground">{applicant.email}</span>
+                                {applicant.formSelfReported && <span className="text-xs text-muted-foreground">Google Forms submission · self-reported</span>}
                             </div>
                             <time className="text-xs text-muted-foreground" dateTime={applicant.appliedAt}>
                                 {new Date(applicant.appliedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
