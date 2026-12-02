@@ -26,6 +26,7 @@ export type JobDraft = ApplicationDetails & {
     kind: PostKind;
     location: string;
     company: string;
+    sourceDomain?: string;
     title: string;
     description: string;
     requirements: string;
@@ -60,7 +61,12 @@ export type JobPage<T> = { items: T[]; nextBefore?: number };
 export const jobDetailKey = (id: number) => ["adminJob", id] as const;
 export const adminJobPath = (id: number) => manageJobsPath + "/" + id;
 export const jobApplicantsPath = (id: number) => adminJobPath(id) + "/applicants";
-export const jobApplicationPath = (id: number) => studentJobsPath + "/" + id + "/application";
+export const studentJobPath = (id: number) => studentJobsPath + "/" + id;
+export const jobCompanyIconPath = (id: number) => studentJobPath(id) + "/company-icon";
+export const previewCompanyIconPath = (domain?: string) => domain
+    ? manageJobsPath + "/company-icon?" + new URLSearchParams({ domain })
+    : undefined;
+export const jobApplicationPath = (id: number) => studentJobPath(id) + "/application";
 export const applicationFormsPath = manageJobsPath + "/application-forms";
 
 export async function applyForJob(id: number, application?: { formId: number; version: number; values: FormAnswers; update?: boolean }) {
@@ -77,8 +83,8 @@ export function recipientLabel(count: number) {
     return new Intl.NumberFormat().format(count) + (count === 1 ? " student" : " students");
 }
 
-export async function listJobs<T>(path: string, before: number | undefined, signal: AbortSignal) {
-    return (await api.get<JobPage<T>>(path, { params: { before }, signal })).data;
+export async function listJobs<T>(path: string, before: number | undefined, signal: AbortSignal, q?: string) {
+    return (await api.get<JobPage<T>>(path, { params: { before, q }, signal })).data;
 }
 export const audienceRolesKey = ["jobAudienceRoles"] as const;
 

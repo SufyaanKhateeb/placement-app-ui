@@ -12,10 +12,15 @@ import { FieldDescription } from "@/components/ui/field";
 import { api } from "@/config/api";
 import { requestError, type PublishedForm } from "@/routes/forms/api";
 import { FormPreview } from "@/routes/forms/form-preview";
-import { adminJobPath, adminJobsKey, applicationFormsPath, audienceRolesKey, getAudienceRoles, jobApplicantsPath, jobDetailKey, manageJobsPath, recipientLabel, useAudienceEstimate, type AdminJob, type ApplicationFormSelection, type JobAudience, type JobDraft } from "./api";
+import {
+    adminJobPath, adminJobsKey, applicationFormsPath, audienceRolesKey, getAudienceRoles,
+    jobApplicantsPath, jobDetailKey, manageJobsPath, previewCompanyIconPath, recipientLabel, useAudienceEstimate,
+    type AdminJob, type ApplicationFormSelection, type JobAudience, type JobDraft,
+} from "./api";
 import { ApplicationFields } from "./application-fields";
 import { AudienceEstimate, AudiencePicker, AudienceSummary } from "./audience-picker";
 import { JobCard } from "./job-card";
+import { JobApplicationPreview } from "./job-application";
 import { PostEditor } from "./post-editor";
 
 const initialAudience: JobAudience = { verifiedUsers: false, roleIds: [] };
@@ -36,6 +41,7 @@ function editableDraft(job: AdminJob): JobDraft {
         kind: job.kind,
         location: job.location,
         company: job.company,
+        sourceDomain: job.sourceDomain || undefined,
         title: job.title,
         description: job.description,
         requirements: job.requirements,
@@ -101,6 +107,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         ...draft,
         location: draft.location.trim(),
         company: isJob ? draft.company.trim() : "",
+        sourceDomain: isJob ? draft.sourceDomain?.trim().toLowerCase() || undefined : undefined,
         title: isJob ? draft.title.trim() : "",
         description: draft.description.trim(),
         requirements: isJob ? draft.requirements.trim() : "",
@@ -132,7 +139,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 return savedDraft[field] !== preview[field];
             });
             const current = changed ? (await api.put<AdminJob>(adminJobPath(job.id) + "/draft", {
-                ...preview, revision: job.revision,
+                ...preview, sourceDomain: preview.sourceDomain ?? (savedDraft.sourceDomain ? "" : undefined), revision: job.revision,
             })).data : job;
             if (changed) acceptJob(current);
             if (!publish) return current;
@@ -203,7 +210,9 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 <>
                     <p role="status" className="text-sm font-medium">Delivered to {recipientLabel(job.recipientCount)}.</p>
                     <AudienceSummary audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
-                    <JobCard job={job}><ApplicationPreview selection={job} /></JobCard>
+                    <JobCard job={job} iconPath={previewCompanyIconPath(job.sourceDomain)} action={<JobApplicationPreview deadline={job.deadline} />}>
+                        <ApplicationPreview selection={job} />
+                    </JobCard>
                     {job.kind === "job" && (
                         <>
                             <Button type="button" variant="outline" className="self-start" aria-expanded={editingApplication}
@@ -244,7 +253,9 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                 </>
             ) : reviewing ? (
                 <div className="flex flex-col gap-5">
-                    <JobCard job={preview}><ApplicationPreview selection={preview} /></JobCard>
+                    <JobCard job={preview} iconPath={previewCompanyIconPath(preview.sourceDomain)} action={<JobApplicationPreview deadline={preview.deadline} />}>
+                        <ApplicationPreview selection={preview} />
+                    </JobCard>
                     <section aria-label="Audience review" className="flex flex-col gap-3 rounded-lg border p-4">
                         <h2 className="text-sm font-semibold">Audience</h2>
                         <AudienceSummary audience={audience} roles={roles.data ?? []} />

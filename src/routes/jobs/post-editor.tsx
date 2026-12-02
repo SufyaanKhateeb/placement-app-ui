@@ -1,7 +1,7 @@
 import { MapPin, Smile } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApplicationFormSelection, JobDraft, PostKind } from "./api";
@@ -107,6 +107,16 @@ export function PostEditor({ draft, deadlineText, onChange, onFormChange, onKind
                                 onChange={event => onChange("title", event.target.value)} />
                         </Field>
                     </div>
+                    <Field>
+                        <FieldLabel htmlFor="job-source-domain">Source email domain</FieldLabel>
+                        <Input id="job-source-domain" maxLength={253} value={draft.sourceDomain ?? ""}
+                            autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="example.com"
+                            aria-describedby="job-source-domain-description"
+                            onChange={event => onChange("sourceDomain", event.target.value)} />
+                        <FieldDescription id="job-source-domain-description">
+                            Optional. Enter the employer’s email domain for its icon. Leave blank if you’re unsure of the source.
+                        </FieldDescription>
+                    </Field>
                     <Field>
                         <FieldLabel htmlFor="job-requirements">Requirements</FieldLabel>
                         <Textarea id="job-requirements" rows={3} maxLength={5_000} value={draft.requirements}
