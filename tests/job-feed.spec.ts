@@ -61,6 +61,13 @@ for (const width of [390, 1440]) {
         await expect(closed.getByRole("link", { name: "Apply", exact: true })).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
+        const content = page.getByRole("main");
+        await content.press("End");
+        await expect(page.getByRole("article", { name: noSource.title })).toBeInViewport();
+        expect(await content.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBe(0);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
         const external = card.getByRole("link", { name: "https://example.invalid/role" });
         await expect(external).toHaveCount(0);
         await card.getByRole("button", { name: "Show more description" }).press("Enter");
