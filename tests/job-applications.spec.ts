@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { FormAnswers, PublishedForm } from "../src/routes/forms/api";
-import type { AdminJob, Applicant, DeliveredJob } from "../src/routes/jobs/api";
+import type { AdminJob, Applicant, DeliveredJob, StudentApplication, StudentApplicationHistory } from "../src/routes/jobs/api";
 
 const appliedAt = "2026-12-01T12:00:00Z";
 const job: DeliveredJob = {
@@ -13,6 +13,90 @@ const form: PublishedForm = {
     id: 41, version: 2,
     definition: { title: "Company questions", description: "", fields: [{ id: "question", label: "Why this role?", type: "text", required: true }] },
 };
+
+for (const width of [1440, 390]) {
+    test(`students find older and closed applications and open their history by keyboard at ${width}px`, async ({ page }) => {
+        const older: StudentApplication = {
+            id: 10, jobId: job.id, title: job.title, company: job.company, appliedAt,
+            acceptsApplications: true, updatePending: true,
+        };
+        const closed: StudentApplication = {
+            ...older, id: 11, jobId: 32, title: "Closed opportunity", acceptsApplications: false, updatePending: false,
+        };
+        const submittedAt = "2026-12-02T15:00:00Z";
+        const history: StudentApplicationHistory = {
+            ...older,
+            submissions: [{ id: 121, kind: "retained", definition: form.definition, values: { question: "Earlier saved answer" } }],
+        };
+        await page.setViewportSize({ width, height: 844 });
+        await page.route("**/api/v1/**", async route => {
+            const url = new URL(route.request().url());
+            const path = url.pathname;
+            if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+                await route.fulfill({ json: { ...account, role: "user", permissions: [] } });
+            } else if (path === "/api/v1/jobs" || path === "/api/v1/jobs/application-updates") {
+                await route.fulfill({ json: { items: [] } });
+            } else if (path === "/api/v1/my-applications") {
+                await route.fulfill({ json: url.searchParams.has("before")
+                    ? { items: [{ ...older, updatePending: history.updatePending }] }
+                    : { items: [closed], nextBefore: closed.id } });
+            } else if (path === "/api/v1/my-applications/10") {
+                await route.fulfill({ json: history });
+            } else if (path === "/api/v1/my-applications/11") {
+                await route.fulfill({ json: { ...closed, formSelfReported: true, submissions: [{ id: 122, kind: "retained" }] } });
+            } else if (path === "/api/v1/my-applications/99") {
+                await route.fulfill({ status: 404, json: { error: "Application unavailable." } });
+            } else if (path === "/api/v1/jobs/31/application") {
+                if (route.request().method() === "PUT") {
+                    const input = route.request().postDataJSON();
+                    expect(input).toMatchObject({ update: true, formId: form.id, version: form.version, values: { question: "Latest answer" } });
+                    history.updatePending = false;
+                    history.submissions.unshift({ id: 123, kind: "update", submittedAt, definition: form.definition, values: input.values });
+                    await route.fulfill({ json: { appliedAt } });
+                } else {
+                    await route.fulfill({ json: { form, appliedAt, updatePending: history.updatePending } });
+                }
+            } else {
+                throw new Error("Unexpected request " + path);
+            }
+        });
+
+        await page.goto("/jobs");
+        if (width < 768) await page.getByRole("button", { name: "Open navigation" }).press("Enter");
+        await page.getByRole("link", { name: "My Applications", exact: true }).press("Enter");
+        await expect(page.getByRole("heading", { name: "My Applications", exact: true })).toBeVisible();
+        await expect(page.getByText("Applications closed", { exact: true })).toBeVisible();
+        await expect(page.getByRole("link", { name: /Update application/ })).toHaveCount(0);
+        await page.getByRole("link", { name: closed.title }).press("Enter");
+        await expect(page.getByText(/Self-reported application recorded on/).locator("time")).toHaveAttribute("datetime", appliedAt);
+        await expect(page.getByRole("link", { name: /Update application/ })).toHaveCount(0);
+
+        await page.getByRole("main").getByRole("link", { name: "My Applications" }).press("Enter");
+        await page.getByRole("button", { name: "Load more applications" }).press("Enter");
+        await page.getByRole("link", { name: older.title, exact: true }).press("Enter");
+        await expect(page.getByText("Earlier saved answer")).toBeVisible();
+        const retained = page.getByRole("listitem").filter({ hasText: "Retained answers" });
+        await expect(retained.getByText(/submission date and any earlier answer versions are unavailable/)).toBeVisible();
+        await expect(retained.locator("time")).toHaveCount(0);
+        await page.getByRole("link", { name: `Update application for ${older.title}` }).press("Enter");
+        await page.getByLabel(/Why this role/).fill("Latest answer");
+        await page.getByRole("button", { name: "Save updated application" }).press("Enter");
+        await expect(page.getByText(/Application updated/)).toBeVisible();
+        await page.getByRole("link", { name: "Application history" }).press("Enter");
+        const latest = page.getByRole("listitem").filter({ hasText: "Latest saved answers" });
+        await expect(latest.getByText("Latest answer")).toBeVisible();
+        await expect(latest.locator("time")).toHaveAttribute("datetime", submittedAt);
+        await expect(page.getByRole("link", { name: /Update application/ })).toHaveCount(0);
+        await expect(page.getByText("Earlier saved answer")).toBeHidden();
+        await retained.locator("summary").press("Enter");
+        await expect(retained.getByText("Earlier saved answer")).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
+        await page.goto("/my-applications/99");
+        await expect(page.getByRole("alert")).toHaveText("Application unavailable.");
+        await expect(page.getByText("Latest answer")).toHaveCount(0);
+    });
+}
 
 test("a student records an application and sees the receipt after reloading", async ({ page }) => {
     let recordedAt: string | undefined;

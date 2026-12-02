@@ -1,31 +1,36 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { api, isApiError } from "@/config/api";
 import { requestError, type FormAnswerErrors, type FormAnswers } from "@/routes/forms/api";
 import { AnswerForm } from "@/routes/forms/form-preview";
-import { applicationUpdatesKey, applyForJob, jobApplicationPath, studentJobsPath, type ApplicationView } from "./api";
+import { applicationUpdatesKey, applyForJob, jobApplicationPath, myApplicationPath, myApplicationsKey, myApplicationsPath, studentJobsPath, type ApplicationView } from "./api";
 
 export function JobApplicationFormPage() {
     const { id } = useParams();
+    const { state } = useLocation();
     const jobId = Number(id);
+    const historyId = Number(state?.applicationId);
+    const fromHistory = Number.isSafeInteger(historyId) && historyId > 0;
     return (
         <section className="answer-page">
             <Button variant="ghost" size="sm" className="w-fit" asChild>
-                <Link to={studentJobsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />Job opportunities</Link>
+                <Link to={fromHistory ? myApplicationPath(historyId) : studentJobsPath}>
+                    <ArrowLeft data-icon="inline-start" aria-hidden="true" />{fromHistory ? "Application history" : "Job opportunities"}
+                </Link>
             </Button>
             {Number.isSafeInteger(jobId) && jobId > 0
-                ? <ApplicationForm key={jobId} jobId={jobId} />
+                ? <ApplicationForm key={jobId} jobId={jobId} fromHistory={fromHistory} />
                 : <p role="alert">Job opportunity unavailable.</p>}
         </section>
     );
 }
 
-function ApplicationForm({ jobId }: { jobId: number }) {
+function ApplicationForm({ jobId, fromHistory }: { jobId: number; fromHistory: boolean }) {
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
     const queryClient = useQueryClient();
     const key = ["jobApplication", user?.id, jobId];
@@ -54,6 +59,7 @@ function ApplicationForm({ jobId }: { jobId: number }) {
                         {updated && !updatePending && "Application updated. "}
                         Application recorded on <time dateTime={appliedAt}>{new Date(appliedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time>.
                         {updatePending && !versionChanged && " Review the current questions and save your answers."}
+                        {!fromHistory && <><br /><Link className="underline" to={myApplicationsPath}>My Applications</Link></>}
                     </AlertDescription>
                 </Alert>
             )}
@@ -64,6 +70,7 @@ function ApplicationForm({ jobId }: { jobId: number }) {
     function refreshJobs() {
         void queryClient.invalidateQueries({ queryKey: ["deliveredJobs", user?.id] });
         void queryClient.invalidateQueries({ queryKey: applicationUpdatesKey(user?.id) });
+        void queryClient.invalidateQueries({ queryKey: myApplicationsKey(user?.id) });
     }
     async function submit(answers: FormAnswers) {
         if (!form) return;

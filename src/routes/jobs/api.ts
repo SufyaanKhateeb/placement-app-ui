@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/config/api";
-import type { FormAnswers, PublishedForm, RoleChoice } from "@/routes/forms/api";
+import type { FormAnswers, FormDefinition, PublishedForm, RoleChoice } from "@/routes/forms/api";
 
 export const manageJobsPath = "/admin/jobs";
 export const studentJobsPath = "/jobs";
+export const myApplicationsPath = "/my-applications";
+export const myApplicationPath = (id: number) => myApplicationsPath + "/" + id;
+export const myApplicationsKey = (userId: number | undefined) => [myApplicationsPath, userId] as const;
 export const applicationUpdatesPath = studentJobsPath + "/application-updates";
 export const applicationUpdatesKey = (userId?: number) => ["applicationUpdates", userId] as const;
 export const adminJobsKey = ["adminJobs"] as const;
@@ -32,6 +35,19 @@ export type JobDraft = ApplicationDetails & {
 
 export type Job = JobDraft & { id: number; publishedAt?: string };
 export type ApplicationReceipt = { appliedAt: string; formSelfReported?: boolean };
+export type StudentApplication = ApplicationReceipt & Pick<Job, "id" | "title" | "company"> & {
+    jobId: number;
+    acceptsApplications: boolean;
+    updatePending: boolean;
+};
+export type ApplicationSubmission = {
+    id: number;
+    kind: "retained" | "initial" | "update";
+    submittedAt?: string;
+    definition?: FormDefinition;
+    values?: FormAnswers;
+};
+export type StudentApplicationHistory = StudentApplication & { submissions: ApplicationSubmission[] };
 export type DeliveredJob = Job & Partial<ApplicationReceipt> & { acceptsApplications: boolean };
 export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string; hasAnswers?: boolean };
 export type ApplicationView = { appliedAt?: string; form?: PublishedForm; values?: FormAnswers; jobTitle?: string; company?: string; updatePending?: boolean };
