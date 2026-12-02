@@ -190,6 +190,8 @@ for (const width of [1440, 390]) {
                 expect(details).toEqual({ applicationInstructions: "", applicationFormId: 41, applicationFormVersion: 2 });
                 posting = { ...posting, ...details, applicationRevision: revision + 1 };
                 await route.fulfill({ json: posting });
+            } else if (path === "/api/v1/notifications/unread") {
+                await route.fulfill({ json: { count: 0 } });
             } else {
                 throw new Error("Unexpected request " + path);
             }
@@ -250,6 +252,9 @@ test("admins create and publish a job application form with the existing builder
                 form = { ...form, published: form.draft, draft: null, publishedVersion: 1, revision: form.revision + 1 };
                 await route.fulfill({ status: 201, json: form });
                 break;
+            case "/api/v1/notifications/unread":
+                await route.fulfill({ json: { count: 0 } });
+                break;
             default:
                 throw new Error("Unexpected request " + path);
         }
@@ -283,6 +288,8 @@ test("student feed rechecks access before showing cached jobs and blocks the com
         } else if (path === "/api/v1/jobs") {
             if (!eligible) await refresh;
             await route.fulfill({ json: { items: eligible ? [draft] : [] } });
+        } else if (path === "/api/v1/notifications/unread") {
+            await route.fulfill({ json: { count: 0 } });
         } else {
             throw new Error("Unexpected request " + path);
         }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api, isApiError } from "@/config/api";
 import { requestError, type FormAnswerErrors, type FormAnswers } from "@/routes/forms/api";
 import { AnswerForm } from "@/routes/forms/form-preview";
+import { notificationsKey } from "@/routes/notifications/api";
 import { applicationUpdatesKey, applyForJob, jobApplicationPath, myApplicationPath, myApplicationsKey, myApplicationsPath, studentJobsPath, type ApplicationView } from "./api";
 
 export function JobApplicationFormPage() {
@@ -33,7 +34,7 @@ export function JobApplicationFormPage() {
 function ApplicationForm({ jobId, fromHistory }: { jobId: number; fromHistory: boolean }) {
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
     const queryClient = useQueryClient();
-    const key = ["jobApplication", user?.id, jobId];
+    const key = ["jobApplication", user?.accountType, user?.role, user?.id, jobId];
     const application = useQuery({
         queryKey: key,
         queryFn: async ({ signal }) => (await api.get<ApplicationView>(jobApplicationPath(jobId), { signal })).data,
@@ -44,10 +45,10 @@ function ApplicationForm({ jobId, fromHistory }: { jobId: number; fromHistory: b
     const [versionChanged, setVersionChanged] = useState(false);
     const [updated, setUpdated] = useState(false);
     const [closed, setClosed] = useState(false);
-    if (application.isPending) return <p role="status">Loading application form…</p>;
     if (application.isError) {
         return <Alert variant="destructive"><AlertDescription>{requestError(application.error, "Could not load this application.")}</AlertDescription></Alert>;
     }
+    if (!application.isSuccess || !application.isFetchedAfterMount) return <p role="status">Loading application form…</p>;
 
     const { form, values, appliedAt, jobTitle, company, updatePending } = application.data;
     const notice = (
@@ -71,6 +72,7 @@ function ApplicationForm({ jobId, fromHistory }: { jobId: number; fromHistory: b
         void queryClient.invalidateQueries({ queryKey: ["deliveredJobs", user?.id] });
         void queryClient.invalidateQueries({ queryKey: applicationUpdatesKey(user?.id) });
         void queryClient.invalidateQueries({ queryKey: myApplicationsKey(user?.id) });
+        void queryClient.invalidateQueries({ queryKey: notificationsKey });
     }
     async function submit(answers: FormAnswers) {
         if (!form) return;

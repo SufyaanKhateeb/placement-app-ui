@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { BriefcaseBusiness, Plus } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, BriefcaseBusiness, Plus } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
@@ -119,6 +119,35 @@ export function StudentJobsPage() {
             {ready && jobs.hasNextPage && (
                 <Button type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
                     onClick={() => void jobs.fetchNextPage()}>Load more</Button>
+            )}
+        </section>
+    );
+}
+
+export function StudentJobPage() {
+    const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
+    const id = Number(useParams().id);
+    const valid = Number.isSafeInteger(id) && id > 0;
+    const job = useQuery({
+        queryKey: ["deliveredJob", user?.accountType, user?.role, user?.id, id],
+        queryFn: async ({ signal }) => (await api.get<DeliveredJob>(studentJobsPath + "/" + id, { signal })).data,
+        enabled: valid && Boolean(user),
+        gcTime: 0,
+        retry: false,
+    });
+    const ready = job.isSuccess && job.isFetchedAfterMount;
+    return (
+        <section className="workspace-page mx-auto max-w-3xl">
+            <Button variant="ghost" size="sm" className="w-fit" asChild>
+                <Link to={studentJobsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />Job opportunities</Link>
+            </Button>
+            {!valid || job.isError
+                ? <Alert variant="destructive"><AlertDescription>Job opportunity unavailable.</AlertDescription></Alert>
+                : !ready && <p role="status">Loading job opportunity…</p>}
+            {ready && (
+                <JobCard job={job.data}>
+                    {job.data.kind === "job" && <JobApplication job={job.data} />}
+                </JobCard>
             )}
         </section>
     );

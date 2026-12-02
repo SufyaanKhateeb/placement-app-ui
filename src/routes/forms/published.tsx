@@ -112,25 +112,29 @@ function PublishedFormContent({ id }: { id: string }) {
     const submissionKey = ["publishedForms", id, "submission", user?.id];
     const form = useQuery({
         queryKey: ["publishedForms", id, user?.role, user?.id, user?.permissions.includes(permissions.browseRestricted)],
-        queryFn: async () => (await api.get<PublishedForm>(path)).data,
+        queryFn: async ({ signal }) => (await api.get<PublishedForm>(path, { signal })).data,
+        gcTime: 0,
         retry: false,
         refetchOnWindowFocus: false,
     });
     const receipt = useQuery({
         queryKey: submissionKey,
-        queryFn: async () => (await api.get<FormSubmission | null>(submissionPath)).data,
+        queryFn: async ({ signal }) => (await api.get<FormSubmission | null>(submissionPath, { signal })).data,
         enabled: isUser,
+        gcTime: 0,
         retry: false,
         refetchOnWindowFocus: false,
     });
     const [versionChanged, setVersionChanged] = useState(false);
-    if (form.isPending || (isUser && receipt.isPending)) return <p role="status" className="text-sm text-muted-foreground">Loading form…</p>;
     if (form.isError || (isUser && receipt.isError)) {
         const error = form.error ?? receipt.error;
         return <Alert variant="destructive"><AlertDescription>{requestError(error, "Could not load form.")}</AlertDescription></Alert>;
     }
+    if (!form.isSuccess || !form.isFetchedAfterMount || (isUser && !receipt.isFetchedAfterMount)) {
+        return <p role="status" className="text-sm text-muted-foreground">Loading form…</p>;
+    }
 
-    const submission = receipt.data;
+    const submission = isUser ? receipt.data : undefined;
     const approvedAction = submission?.status === "approved" ? submission.definition.approvalAction : undefined;
     const version = submission?.version ?? form.data.version;
     const canSubmit = isUser && (!submission || submission.status === "changes_requested");

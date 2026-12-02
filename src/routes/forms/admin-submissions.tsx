@@ -97,10 +97,12 @@ export function AdminSubmissionPage() {
 function SubmissionDetail({ id }: { id: string }) {
     const query = useQuery({
         queryKey: ["adminSubmissions", id],
-        queryFn: async () => (await api.get<Review>(submissionsPath + "/" + id)).data,
+        queryFn: async ({ signal }) => (await api.get<Review>(submissionsPath + "/" + id, { signal })).data,
+        gcTime: 0,
         retry: false,
         refetchOnWindowFocus: false,
     });
+    const ready = query.isSuccess && query.isFetchedAfterMount;
     return (
         <section className="submission-detail">
             <nav className="detail-breadcrumb" aria-label="Breadcrumb">
@@ -108,9 +110,9 @@ function SubmissionDetail({ id }: { id: string }) {
                 <ChevronRight className="size-3.5" aria-hidden="true" />
                 <span aria-current="page">Submission #{id}</span>
             </nav>
-            {query.isPending && <p role="status" className="mx-5 my-4 text-sm text-muted-foreground">Loading submission…</p>}
+            {!ready && !query.isError && <p role="status" className="mx-5 my-4 text-sm text-muted-foreground">Loading submission…</p>}
             {query.isError && <Alert variant="destructive" className="mx-5 my-4 w-auto"><AlertDescription>{requestError(query.error, "Could not load the submission.")}</AlertDescription></Alert>}
-            {query.data && <ReviewForm key={query.data.revision} review={query.data} onReload={() => void query.refetch()} />}
+            {ready && <ReviewForm key={query.data.revision} review={query.data} onReload={() => void query.refetch()} />}
         </section>
     );
 }
