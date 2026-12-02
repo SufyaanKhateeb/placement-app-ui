@@ -18,6 +18,7 @@ import { AdminJobComposerPage } from "./routes/jobs/job-composer";
 import { JobApplicationFormPage } from "./routes/jobs/job-application-form";
 import { JobApplicantsPage } from "./routes/jobs/job-applicants";
 import { MyApplicationHistoryPage, MyApplicationsPage } from "./routes/jobs/my-applications";
+import { StudentSyncPage } from "./routes/student-sync/student-sync";
 import { NotificationsPage } from "./routes/notifications/inbox";
 import { RegisterPage } from "./routes/register/register";
 import Authenticated from "./auth/Authenticated";
@@ -86,6 +87,7 @@ const router = createBrowserRouter([
                     { path: "admin/submissions", element: <AdminSubmissionsPage /> },
                     { path: "admin/submissions/:id", element: <AdminSubmissionPage /> },
                     { path: "admin/access", element: <AccessPage /> },
+                    { path: "admin/student-sync", element: <StudentSyncPage /> },
                     { path: "admin/jobs", element: <AdminJobsPage /> },
                     { path: "admin/jobs/:id", element: <AdminJobComposerPage /> },
                     { path: "admin/jobs/:id/applicants", element: <JobApplicantsPage /> },

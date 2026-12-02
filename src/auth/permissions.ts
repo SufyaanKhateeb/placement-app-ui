@@ -5,6 +5,7 @@ export const permissions = {
     viewApplicants: "jobs.applicants.view",
     ownSubmissions: "submissions.own",
     reviewSubmissions: "submissions.review",
+    syncStudents: "students.sync",
     manageRoles: "roles.manage",
     inviteAdmins: "admins.invite",
     promoteAdmins: "admins.promote",
