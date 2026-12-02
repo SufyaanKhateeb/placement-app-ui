@@ -13,11 +13,12 @@ import { AdminSubmissionsPage, AdminSubmissionPage } from "./routes/forms/admin-
 import { AdminFormsPage, FormEditorPage } from "./routes/forms/admin-forms";
 import { PublishedFormsPage, PublishedFormPage } from "./routes/forms/published";
 import ProtectedPage from "./routes/pages/protected-page";
-import { AdminJobsPage, StudentJobsPage } from "./routes/jobs/job-list";
+import { AdminJobsPage, StudentJobPage, StudentJobsPage } from "./routes/jobs/job-list";
 import { AdminJobComposerPage } from "./routes/jobs/job-composer";
 import { JobApplicationFormPage } from "./routes/jobs/job-application-form";
 import { JobApplicantsPage } from "./routes/jobs/job-applicants";
 import { MyApplicationHistoryPage, MyApplicationsPage } from "./routes/jobs/my-applications";
+import { NotificationsPage } from "./routes/notifications/inbox";
 import { RegisterPage } from "./routes/register/register";
 import Authenticated from "./auth/Authenticated";
 import AuthRequired from "./auth/auth-required";
@@ -89,9 +90,11 @@ const router = createBrowserRouter([
                     { path: "admin/jobs/:id", element: <AdminJobComposerPage /> },
                     { path: "admin/jobs/:id/applicants", element: <JobApplicantsPage /> },
                     { path: "jobs", element: authenticatedRequired(<StudentJobsPage />), loader: authLoader },
+                    { path: "jobs/:id", element: authenticatedRequired(<StudentJobPage />), loader: authLoader },
                     { path: "jobs/:id/application", element: authenticatedRequired(<JobApplicationFormPage />), loader: authLoader },
                     { path: "my-applications", element: authenticatedRequired(<MyApplicationsPage />), loader: authLoader },
                     { path: "my-applications/:id", element: authenticatedRequired(<MyApplicationHistoryPage />), loader: authLoader },
+                    { path: "notifications", element: authenticatedRequired(<NotificationsPage />), loader: authLoader },
                     { path: "admin/invitation", element: <AdminInvitationPage /> },
                     {
                         path: "forms",

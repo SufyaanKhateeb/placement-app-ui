@@ -1,13 +1,15 @@
-import { BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, Shield, type LucideIcon } from "lucide-react";
+import { Bell, BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, Shield, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { myApplicationsPath, studentJobsPath } from "@/routes/jobs/api";
+import { notificationsPath, useUnreadNotifications } from "@/routes/notifications/api";
 import { MainNav } from "./main-nav";
 import { MobileNav } from "./mobile-nav";
 import { ModeToggle } from "./mode-toggle";
 import ProfileButton from "./profile-button";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
 export default function Header() {
@@ -15,6 +17,7 @@ export default function Header() {
     const { pathname } = useLocation();
     const hasSignInPanel = /^\/(?:admin\/)?login\/?$/.test(pathname);
     const signingIn = useAuthStore(store => store.isAuthenticated);
+    const unread = useUnreadNotifications();
     const workspaceLinks: { to: string; label: string; end?: boolean; icon: LucideIcon }[] = [
         { to: "/", label: "Home", end: true, icon: House },
     ];
@@ -50,6 +53,7 @@ export default function Header() {
                                 <NavLink to="/login">Sign in</NavLink>
                             </Button>
                         )}
+                        {user && <NotificationsLink unread={unread} mobile />}
                         <ModeToggle />
                         <ProfileButton />
                     </div>
@@ -59,6 +63,7 @@ export default function Header() {
                 <aside className="workspace-rail hidden min-h-0 flex-col gap-5 md:flex">
                     <div className="flex min-h-10 items-center px-2"><MainNav /></div>
                     <nav aria-label="Main navigation" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+                        <NotificationsLink unread={unread} />
                         {workspaceLinks.map(({ to, label, end, icon: Icon }) => (
                             <Button key={to} size="sm" variant="ghost" asChild className="workspace-nav-link justify-start gap-2">
                                 <NavLink to={to} end={end}>
@@ -75,5 +80,22 @@ export default function Header() {
                 </aside>
             )}
         </>
+    );
+}
+
+function NotificationsLink({ unread, mobile = false }: { unread: number; mobile?: boolean }) {
+    const label = unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
+    return (
+        <Button variant="ghost" size={mobile ? "icon" : "sm"} asChild
+            className={mobile ? "relative" : "workspace-nav-link justify-start gap-2"}>
+            <NavLink to={notificationsPath} aria-label={label}>
+                <Bell data-icon="inline-start" aria-hidden="true" />
+                {!mobile && "Notifications"}
+                {unread > 0 && (
+                    <Badge variant="secondary" aria-hidden="true"
+                        className={mobile ? "absolute -right-1 -top-0.5 px-1" : "ml-auto px-1"}>{unread > 99 ? "99+" : unread}</Badge>
+                )}
+            </NavLink>
+        </Button>
     );
 }

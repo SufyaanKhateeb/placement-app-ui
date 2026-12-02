@@ -56,6 +56,8 @@ for (const width of [1440, 390]) {
                 } else {
                     await route.fulfill({ json: { form, appliedAt, updatePending: history.updatePending } });
                 }
+            } else if (path === "/api/v1/notifications/unread") {
+                await route.fulfill({ json: { count: 0 } });
             } else {
                 throw new Error("Unexpected request " + path);
             }
@@ -116,6 +118,8 @@ test("a student records an application and sees the receipt after reloading", as
             expect(route.request().method()).toBe("PUT");
             recordedAt = appliedAt;
             await route.fulfill({ json: { appliedAt } });
+        } else if (path === "/api/v1/notifications/unread") {
+            await route.fulfill({ json: { count: 0 } });
         } else {
             throw new Error("Unexpected request " + path);
         }
@@ -152,6 +156,8 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
             ) } });
         } else if (url.pathname === "/api/v1/admin/jobs/31/applicants/23/answers") {
             await route.fulfill({ json: { form, appliedAt, values: { question: "I enjoy Go" } } });
+        } else if (url.pathname === "/api/v1/notifications/unread") {
+            await route.fulfill({ json: { count: 0 } });
         } else {
             throw new Error("Unexpected request " + url.pathname);
         }
@@ -203,6 +209,8 @@ for (const width of [1440, 390]) {
                         await route.fulfill({ json: { appliedAt } });
                     }
                 }
+            } else if (path === "/api/v1/notifications/unread") {
+                await route.fulfill({ json: { count: 0 } });
             } else {
                 throw new Error("Unexpected request " + path);
             }
@@ -279,6 +287,9 @@ for (const width of [1440, 390]) {
                     await route.fulfill({ json: { appliedAt } });
                     break;
                 }
+                case "/api/v1/notifications/unread":
+                    await route.fulfill({ json: { count: 0 } });
+                    break;
                 default:
                     throw new Error("Unexpected request " + pathname);
             }
@@ -339,6 +350,8 @@ test("publishing permission alone cannot open the applicant list", async ({ page
         const path = new URL(route.request().url()).pathname;
         if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
             await route.fulfill({ json: { ...account, role: "admin", permissions: ["jobs.publish"] } });
+        } else if (path === "/api/v1/notifications/unread") {
+            await route.fulfill({ json: { count: 0 } });
         } else {
             throw new Error("Unexpected request " + path);
         }
