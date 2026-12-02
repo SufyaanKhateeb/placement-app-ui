@@ -38,7 +38,7 @@ for (const scenario of [
         await page.setViewportSize({ width: scenario.width, height: 844 });
         let posting = { ...draft };
         await page.route("**/api/v1/**", async route => {
-            const path = new URL(route.request().url()).pathname;
+            const { pathname: path, searchParams } = new URL(route.request().url());
             if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
                 await route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
                     role: "admin", permissions: ["jobs.publish"], verified: false } });
@@ -54,6 +54,9 @@ for (const scenario of [
                 await route.fulfill({ json: posting });
             } else if (path.endsWith("/audience-roles")) {
                 await route.fulfill({ json: roles });
+            } else if (path.endsWith("/company-icon")) {
+                expect(searchParams.get("domain")).toBe("northstar.example");
+                await route.fulfill({ status: 404 });
             } else if (path.endsWith("/application-forms")) {
                 await route.fulfill({ json: formChoices });
             } else if (path.endsWith("/application-forms/41/2")) {
@@ -92,10 +95,12 @@ for (const scenario of [
             await expect(page.getByLabel("About the role")).toHaveValue("Join the product team.");
         }
         await page.getByLabel(textLabel).fill(postText);
+        if (!blank) await page.getByLabel("Source email domain").fill("Northstar.Example");
         await page.getByRole("button", { name: "Save draft" }).click();
         await expect(page.getByText("Draft saved.")).toBeVisible();
         await page.reload();
         await expect(page.getByLabel(textLabel)).toHaveValue(postText);
+        if (!blank) await expect(page.getByLabel("Source email domain")).toHaveValue("northstar.example");
         if (blank) {
             await expect(page.getByText(/Long post/)).toBeVisible();
             await page.getByLabel(textLabel).press("Control+Home");
@@ -131,9 +136,12 @@ for (const scenario of [
         if (blank) {
             await expect(card).toContainText("📢");
             await expect(card).toContainText("Room 104");
+            await card.getByRole("button", { name: "Show more description" }).press("Enter");
             await expect(card.getByRole("link", { name: "https://example.invalid/briefing" })).toHaveAttribute("href", "https://example.invalid/briefing");
         } else {
             await expect(card).toContainText("Send a CV to the placement office.");
+            await expect(card.getByRole("button", { name: "Apply", exact: true })).toBeDisabled();
+            await expect(card.getByText("N", { exact: true })).toBeVisible();
             await card.locator("summary").filter({ hasText: "Preview application form" }).press("Enter");
             await expect(card.getByLabel(/Why this role/)).toBeVisible();
         }

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BriefcaseBusiness, Plus } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, Plus, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
@@ -8,9 +9,14 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
 import { api } from "@/config/api";
 import { requestError } from "@/routes/forms/api";
-import { adminJobPath, adminJobsKey, applicationUpdatesKey, applicationUpdatesPath, jobApplicantsPath, jobApplicationPath, jobDetailKey, listJobs, manageJobsPath, recipientLabel, studentJobsPath, type AdminJob, type DeliveredJob, type PendingApplicationUpdate } from "./api";
+import {
+    adminJobPath, adminJobsKey, applicationUpdatesKey, applicationUpdatesPath, jobApplicantsPath,
+    jobApplicationPath, jobCompanyIconPath, jobDetailKey, listJobs, manageJobsPath, recipientLabel,
+    studentJobPath, studentJobsPath, type AdminJob, type DeliveredJob, type PendingApplicationUpdate,
+} from "./api";
 import { JobCard } from "./job-card";
 import { JobApplication } from "./job-application";
 
@@ -94,9 +100,13 @@ function AdminJobsList() {
 
 export function StudentJobsPage() {
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
+    const [searchInput, setSearchInput] = useState("");
+    const [search, setSearch] = useState("");
+    const searchField = useRef<HTMLInputElement>(null);
     const jobs = useInfiniteQuery({
-        queryKey: ["deliveredJobs", user?.id],
-        queryFn: ({ pageParam, signal }) => listJobs<DeliveredJob>(studentJobsPath, pageParam, signal),
+        queryKey: ["deliveredJobs", user?.id, user?.accountType, user?.role, search],
+        queryFn: ({ pageParam, signal }) => listJobs<DeliveredJob>(studentJobsPath, pageParam, signal, search || undefined),
+        enabled: Boolean(user),
         initialPageParam: undefined as number | undefined,
         getNextPageParam: page => page.nextBefore,
         retry: false,
@@ -108,14 +118,34 @@ export function StudentJobsPage() {
         <section className="workspace-page mx-auto max-w-3xl">
             <h1 className="text-xl font-semibold">Job opportunities</h1>
             {user && <ApplicationUpdates userId={user.id} />}
+            <form role="search" aria-label="Job opportunities" className="flex flex-wrap items-center gap-2"
+                onSubmit={event => {
+                    event.preventDefault();
+                    setSearch(searchInput.trim());
+                }}>
+                <Input ref={searchField} type="search" aria-label="Job title or company" placeholder="Search by job title or company"
+                    className="min-w-40 flex-1" maxLength={160} value={searchInput}
+                    onChange={event => setSearchInput(event.target.value)} />
+                <Button type="submit" variant="outline"><Search data-icon="inline-start" aria-hidden="true" />Search</Button>
+                {search && <Button type="button" variant="ghost" onClick={() => {
+                    setSearchInput("");
+                    setSearch("");
+                    searchField.current?.focus();
+                }}>Clear search</Button>}
+            </form>
             {!jobs.isError && !ready && <p role="status">Loading jobs…</p>}
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load job opportunities.")}</AlertDescription></Alert>}
-            {ready && items.length === 0 && <JobsEmpty />}
-            {items.map(job => (
-                <JobCard key={job.id} job={job}>
-                    {job.kind === "job" && <JobApplication job={job} />}
-                </JobCard>
-            ))}
+            {ready && items.length === 0 && (search ? <p role="status" className="text-sm text-muted-foreground">No jobs match your search.</p> : <JobsEmpty />)}
+            {items.length > 0 && (
+                <ul className="flex min-w-0 flex-col gap-3">
+                    {items.map(job => (
+                        <li key={job.id}>
+                            <JobCard job={job} detailPath={studentJobPath(job.id)} iconPath={jobCompanyIconPath(job.id)}
+                                action={<JobApplication job={job} />} />
+                        </li>
+                    ))}
+                </ul>
+            )}
             {ready && jobs.hasNextPage && (
                 <Button type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
                     onClick={() => void jobs.fetchNextPage()}>Load more</Button>
@@ -128,14 +158,18 @@ export function StudentJobPage() {
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
     const id = Number(useParams().id);
     const valid = Number.isSafeInteger(id) && id > 0;
+    const heading = useRef<HTMLHeadingElement>(null);
     const job = useQuery({
         queryKey: ["deliveredJob", user?.accountType, user?.role, user?.id, id],
-        queryFn: async ({ signal }) => (await api.get<DeliveredJob>(studentJobsPath + "/" + id, { signal })).data,
+        queryFn: async ({ signal }) => (await api.get<DeliveredJob>(studentJobPath(id), { signal })).data,
         enabled: valid && Boolean(user),
         gcTime: 0,
         retry: false,
     });
     const ready = job.isSuccess && job.isFetchedAfterMount;
+    useEffect(() => {
+        if (ready) heading.current?.focus();
+    }, [id, ready]);
     return (
         <section className="workspace-page mx-auto max-w-3xl">
             <Button variant="ghost" size="sm" className="w-fit" asChild>
@@ -145,9 +179,8 @@ export function StudentJobPage() {
                 ? <Alert variant="destructive"><AlertDescription>Job opportunity unavailable.</AlertDescription></Alert>
                 : !ready && <p role="status">Loading job opportunity…</p>}
             {ready && (
-                <JobCard job={job.data}>
-                    {job.data.kind === "job" && <JobApplication job={job.data} />}
-                </JobCard>
+                <JobCard key={id} job={job.data} detail titleRef={heading} iconPath={jobCompanyIconPath(id)}
+                    action={<JobApplication job={job.data} />} />
             )}
         </section>
     );
