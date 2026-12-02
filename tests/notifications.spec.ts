@@ -13,6 +13,37 @@ const adminReview: Notification = {
 };
 const definition = { title: adminReview.title, fields: [{ id: "answer", label: "Answer", type: "text" }] };
 
+test("the unread count fits inside its navigation link at narrow and desktop widths", async ({ page }) => {
+    await page.route("**/api/v1/**", async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith("/notifications/unread")) {
+            await route.fulfill({ json: { count: 120 } });
+        } else if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+            await route.fulfill({ json: {
+                id: 8, firstName: "Test", lastName: "User", email: "fixture@example.invalid", verified: true,
+                role: "user",
+            } });
+        } else {
+            await route.fulfill({ status: 404, json: {} });
+        }
+    });
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Placement App" })).toBeVisible();
+    for (const width of [320, 1440]) {
+        await page.setViewportSize({ width, height: 844 });
+        const link = page.getByRole("link", { name: "Notifications, 120 unread" });
+        const count = link.getByText("99+", { exact: true });
+        await expect(count).toBeVisible();
+        const linkBox = (await link.boundingBox())!;
+        const badgeBox = (await count.boundingBox())!;
+        expect(badgeBox.x).toBeGreaterThan(linkBox.x);
+        expect(badgeBox.x + badgeBox.width).toBeLessThan(linkBox.x + linkBox.width);
+        expect(badgeBox.y + badgeBox.height / 2).toBeCloseTo(linkBox.y + linkBox.height / 2);
+        expect(linkBox.x + linkBox.width).toBeLessThan(width);
+    }
+});
+
 for (const width of [1440, 390]) {
     for (const role of ["user", "admin"] as const) {
         test(`${role} can read and follow notifications by keyboard at ${width}px`, async ({ page }) => {

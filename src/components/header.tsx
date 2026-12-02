@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
+import { cn } from "@/lib/utils";
 import { myApplicationsPath, studentJobsPath } from "@/routes/jobs/api";
 import { notificationsPath, useUnreadNotifications } from "@/routes/notifications/api";
 import { MainNav } from "./main-nav";
@@ -45,7 +46,7 @@ export default function Header() {
                 <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-10">
                     <div className="flex min-w-0 items-center gap-2">
                         <MobileNav links={user ? workspaceLinks.slice(1) : guestLinks} />
-                        <MainNav />
+                        <MainNav compact={Boolean(user)} />
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-1">
                         {!hasSignInPanel && guestLinks.length > 0 && (
@@ -87,13 +88,17 @@ function NotificationsLink({ unread, mobile = false }: { unread: number; mobile?
     const label = unread > 0 ? `Notifications, ${unread} unread` : "Notifications";
     return (
         <Button variant="ghost" size={mobile ? "icon" : "sm"} asChild
-            className={mobile ? "relative" : "workspace-nav-link justify-start gap-2"}>
+            className={mobile
+                ? "w-auto min-w-10 gap-1.5 px-2 aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground"
+                : "workspace-nav-link justify-start gap-2"}>
             <NavLink to={notificationsPath} aria-label={label}>
                 <Bell data-icon="inline-start" aria-hidden="true" />
                 {!mobile && "Notifications"}
                 {unread > 0 && (
-                    <Badge variant="secondary" aria-hidden="true"
-                        className={mobile ? "absolute -right-1 -top-0.5 px-1" : "ml-auto px-1"}>{unread > 99 ? "99+" : unread}</Badge>
+                    <Badge aria-hidden="true"
+                        className={cn("h-5 min-w-5 shrink-0 justify-center px-1 tabular-nums", !mobile && "ml-auto")}>
+                        {unread > 99 ? "99+" : unread}
+                    </Badge>
                 )}
             </NavLink>
         </Button>
