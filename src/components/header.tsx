@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
+import { myApplicationsPath, studentJobsPath } from "@/routes/jobs/api";
 import { MainNav } from "./main-nav";
 import { MobileNav } from "./mobile-nav";
 import { ModeToggle } from "./mode-toggle";
@@ -19,7 +20,10 @@ export default function Header() {
     ];
     if (user?.permissions.includes(permissions.browseForms)) workspaceLinks.push({ to: "/forms", label: "Forms", icon: FileText });
     if (user?.permissions.includes(permissions.manageForms)) workspaceLinks.push({ to: "/admin/forms", label: "Manage forms", icon: ClipboardList });
-    if (user?.role === "user") workspaceLinks.push({ to: "/jobs", label: "Jobs", icon: BriefcaseBusiness });
+    if (user?.role === "user") workspaceLinks.push(
+        { to: studentJobsPath, label: "Jobs", icon: BriefcaseBusiness },
+        { to: myApplicationsPath, label: "My Applications", icon: ClipboardList },
+    );
     if (user?.role === "admin" && [permissions.publishJobs, permissions.viewApplicants].some(key => user.permissions.includes(key))) {
         workspaceLinks.push({ to: "/admin/jobs", label: "Manage jobs", icon: BriefcaseBusiness });
     }

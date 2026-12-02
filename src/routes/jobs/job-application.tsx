@@ -1,12 +1,18 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { requestError } from "@/routes/forms/api";
-import { applyForJob, jobApplicationPath, type DeliveredJob } from "./api";
+import { applyForJob, jobApplicationPath, myApplicationsPath, type DeliveredJob } from "./api";
 
 export function JobApplication({ job }: { job: DeliveredJob }) {
-    const application = useMutation({ mutationFn: () => applyForJob(job.id) });
+    const queryClient = useQueryClient();
+    const application = useMutation({
+        mutationFn: () => applyForJob(job.id),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: [myApplicationsPath] });
+        },
+    });
     const appliedAt = application.data?.appliedAt ?? job.appliedAt;
     const selfReported = application.data?.formSelfReported ?? job.formSelfReported;
 
