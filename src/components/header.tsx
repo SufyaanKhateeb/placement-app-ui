@@ -1,4 +1,4 @@
-import { Bell, BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, Shield, type LucideIcon } from "lucide-react";
+import { Bell, BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, RefreshCw, Shield, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
 import { permissions } from "@/auth/permissions";
@@ -6,6 +6,7 @@ import { useGetUserQuery } from "@/auth/queryHooks";
 import { cn } from "@/lib/utils";
 import { myApplicationsPath, studentJobsPath } from "@/routes/jobs/api";
 import { notificationsPath, useUnreadNotifications } from "@/routes/notifications/api";
+import { studentSyncPath } from "@/routes/student-sync/student-sync";
 import { MainNav } from "./main-nav";
 import { MobileNav } from "./mobile-nav";
 import { ModeToggle } from "./mode-toggle";
@@ -33,6 +34,9 @@ export default function Header() {
     }
     if (user?.permissions.includes(permissions.reviewSubmissions)) workspaceLinks.push({ to: "/admin/submissions", label: "Submissions", icon: Inbox });
     if (user?.permissions.includes(permissions.manageRoles)) workspaceLinks.push({ to: "/admin/access", label: "Roles and access", icon: KeyRound });
+    if (user?.role === "admin" && user.permissions.includes(permissions.syncStudents)) {
+        workspaceLinks.push({ to: studentSyncPath, label: "Student data sync", icon: RefreshCw });
+    }
     if (user?.role === "admin") workspaceLinks.push({ to: "/admin", label: "Admin account", end: true, icon: Shield });
     const guestLinks = !isPending && !signingIn && !user ? [
         { to: "/login", label: "Sign in" },
