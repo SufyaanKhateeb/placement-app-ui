@@ -1,0 +1,36 @@
+.welcome { width: min(1280px,100%); margin: 0 auto; padding: 0 40px; }
+.welcome-hero { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 70px; padding: 90px 0 85px; }
+.welcome-kicker { display: flex; align-items: center; gap: 9px; font-size: 10px; font-weight: 600; letter-spacing: .13em; }
+.welcome-kicker > span { width: 6px; height: 6px; border-radius: 50%; background: #8185de; }
+.welcome h1 { font-size: clamp(42px,5vw,74px); font-weight: 550; letter-spacing: -.065em; line-height: 1.08; margin: 25px 0; }
+.welcome h1 > span { color: #777bd3; }
+.dark .welcome h1 > span { color: #babdf7; }
+.welcome-description { max-width: 430px; color: var(--welcome-muted, var(--muted-foreground)); font-size: 17px; line-height: 1.75; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 30px; min-height: 44px; }
+.welcome-actions a { gap: 14px; }
+.welcome-admin { font-size: 12px; color: var(--muted-foreground); margin-top: 22px; }
+.welcome-admin a { color: var(--foreground); text-underline-offset: 4px; margin-left: 4px; }
+.welcome-admin a:hover { text-decoration: underline; }
+.welcome-map { position: relative; background: var(--muted); padding: 28px; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+.welcome-map-top { display: flex; justify-content: space-between; font-size: 9px; letter-spacing: .12em; color: var(--muted-foreground); margin-bottom: 30px; }
+.welcome-map-line { position: absolute; left: 72px; top: 90px; bottom: 105px; width: 1px; background: color-mix(in oklab, var(--foreground) 15%, transparent); }
+.welcome-map-card { position: relative; display: flex; gap: 19px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 23px 20px; margin-bottom: 20px; box-shadow: 0 6px 16px #00000004; }
+.welcome-map-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 44px; height: 44px; background: var(--muted); border: 1px solid var(--border); border-radius: 10px; color: #777bd3; }
+.dark .welcome-map-icon { color: #babdf7; }
+.welcome-map-step { font-size: 8px; font-weight: 500; letter-spacing: .1em; color: var(--muted-foreground); }
+.welcome-map h2 { font-size: 17px; font-weight: 550; letter-spacing: -.025em; margin-top: 5px; }
+.welcome-map p:not(.welcome-map-footer) { color: var(--muted-foreground); font-size: 11px; line-height: 1.6; margin-top: 5px; }
+.welcome-map-destination { position: relative; display: flex; align-items: center; gap: 15px; padding: 20px; border-radius: 10px; background: #e0ebe3; color: #244b36; border: 1px solid #ceded2; }
+.dark .welcome-map-destination { background: #20372c; color: #c2dfcb; border-color: #375242; }
+.welcome-map-destination > span { display: flex; align-items: center; justify-content: center; width: 35px; height: 35px; border-radius: 50%; border: 1px solid currentColor; }
+.welcome-map-destination > svg:last-child { margin-left: auto; }
+.welcome-map-destination p:not(.welcome-map-footer) { color: inherit; opacity: .8; }
+.welcome-map-footer { font-size: 8px; letter-spacing: .12em; color: var(--muted-foreground); margin-top: 24px; text-align: center; }
+.welcome-divider { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding: 24px 0; color: var(--muted-foreground); font-size: 9px; letter-spacing: .12em; }
+.welcome-features { display: grid; grid-template-columns: repeat(3,1fr); gap: 55px; padding: 18px 0 65px; }
+.welcome-feature-index { display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: var(--muted-foreground); margin-bottom: 20px; }
+.welcome-features h2 { font-size: 19px; font-weight: 550; letter-spacing: -.035em; margin-bottom: 12px; }
+.welcome-features p { font-size: 13px; line-height: 1.8; color: var(--muted-foreground); }
+.welcome-footer { display: flex; justify-content: space-between; border-top: 1px solid var(--border); padding: 25px 0; font-size: 11px; color: var(--muted-foreground); }
+@media(max-width:900px) { .welcome-hero { gap: 30px; padding-top: 65px; } .welcome-map { padding: 20px; } .welcome-map-card { padding: 18px 14px; gap: 12px; } }
+@media(max-width:650px) { .welcome { padding: 0 22px; } .welcome-hero { grid-template-columns: 1fr; padding: 48px 0; gap: 40px; } .welcome h1 { font-size: clamp(42px,10.5vw,64px); } .welcome-description { font-size: 16px; } .welcome-features { grid-template-columns: 1fr; gap: 30px; } .welcome-feature-index { margin-bottom: 12px; } .welcome-map h2 { font-size: 16px; } .welcome-footer { gap: 20px; } }
