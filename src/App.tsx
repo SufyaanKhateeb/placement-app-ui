@@ -13,6 +13,7 @@ import { AdminSubmissionsPage, AdminSubmissionPage } from "./routes/forms/admin-
 import { AdminFormsPage, FormEditorPage } from "./routes/forms/admin-forms";
 import { PublishedFormsPage, PublishedFormPage } from "./routes/forms/published";
 import ProtectedPage from "./routes/pages/protected-page";
+import { AudienceBuilderPage } from "./routes/jobs/audience-builder";
 import { AdminJobsPage, StudentJobPage, StudentJobsPage } from "./routes/jobs/job-list";
 import { AdminJobComposerPage } from "./routes/jobs/job-composer";
 import { JobApplicationFormPage } from "./routes/jobs/job-application-form";
@@ -88,6 +89,7 @@ const router = createBrowserRouter([
                     { path: "admin/submissions/:id", element: <AdminSubmissionPage /> },
                     { path: "admin/access", element: <AccessPage /> },
                     { path: "admin/student-sync", element: <StudentSyncPage /> },
+                    { path: "admin/jobs/audiences", element: <AudienceBuilderPage /> },
                     { path: "admin/jobs", element: <AdminJobsPage /> },
                     { path: "admin/jobs/:id", element: <AdminJobComposerPage /> },
                     { path: "admin/jobs/:id/applicants", element: <JobApplicantsPage /> },

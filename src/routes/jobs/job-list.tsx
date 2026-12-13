@@ -50,7 +50,8 @@ function AdminJobsList() {
     return (
         <section className="workspace-page mx-auto max-w-4xl">
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-xl font-semibold">Manage jobs</h1>
+                <h1 className="mr-auto text-xl font-semibold">Manage jobs</h1>
+                {canPublish && <Button asChild variant="outline" size="sm"><Link to="/admin/jobs/audiences">Audience Builder</Link></Button>}
                 {canPublish && <Button type="button" size="sm" disabled={create.isPending} onClick={() => create.mutate()}>
                     <Plus data-icon="inline-start" aria-hidden="true" />
                     {create.isPending ? "Creating…" : "New post"}

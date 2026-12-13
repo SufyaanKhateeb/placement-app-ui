@@ -58,8 +58,8 @@ export type Applicant = ApplicationReceipt & { id: number; userId: number; first
 export type ApplicationView = { appliedAt?: string; form?: PublishedForm; values?: FormAnswers; jobTitle?: string; company?: string; updatePending?: boolean };
 export type PendingApplicationUpdate = Pick<Job, "id" | "title" | "company">;
 export type ApplicationFormChoice = { id: number; title: string; version: number };
-export type JobAudience = { verifiedUsers: boolean; roleIds: number[] };
-export type AdminJob = Job & { revision: number; applicationRevision: number; recipientCount: number; audience?: JobAudience };
+export type JobAudience = { verifiedUsers: boolean; roleIds: number[]; savedIds?: number[] };
+export type AdminJob = Job & { revision: number; applicationRevision: number; recipientCount: number; savedSnapshot?: SavedAudience[]; audience?: JobAudience };
 export type JobPage<T> = { items: T[]; nextBefore?: number };
 
 export const jobDetailKey = (id: number) => ["adminJob", id] as const;
@@ -102,8 +102,22 @@ export function useAudienceEstimate(audience: JobAudience) {
         queryFn: async ({ signal }) => (await api.post<{ recipientCount: number }>(
             manageJobsPath + "/audience-preview", audience, { signal },
         )).data,
-        enabled: audience.verifiedUsers || audience.roleIds.length > 0,
+        enabled: audience.verifiedUsers || audience.roleIds.length > 0 || !!audience.savedIds?.length,
         retry: false,
         staleTime: 0,
+    });
+}
+
+export type Rule = { field: string; op: string; value?: string; other?: string } | { join: "and" | "or"; rules: Rule[] };
+export type SavedAudience = { id: number; name: string; rule: Rule };
+export type Fields = Record<string, { kind: "number" | "boolean" | "date" | "string"; scale: string }>;
+export const audiencesPath = manageJobsPath + "/audiences";
+
+export function useAudiences(enabled = true) {
+    return useQuery({
+        queryKey: [audiencesPath],
+        queryFn: async ({ signal }) => (await api.get<{ fields: Fields; saved: SavedAudience[] }>(audiencesPath, { signal })).data,
+        enabled,
+        retry: false,
     });
 }
