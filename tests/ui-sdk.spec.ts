@@ -9,7 +9,7 @@ test("the public desktop header aligns with the homepage and groups its controls
     const brand = header.getByRole("link", { name: "Placement App" });
     const signIn = header.getByRole("link", { name: "Sign in", exact: true });
     const theme = header.getByRole("button", { name: "Toggle theme" });
-    const hero = page.getByRole("heading", { name: "Training & Placements" }).locator("../../..");
+    const hero = page.locator(".welcome-hero");
     await expect(signIn).toBeVisible();
     await expect(header.getByRole("link")).toHaveCount(2);
 
