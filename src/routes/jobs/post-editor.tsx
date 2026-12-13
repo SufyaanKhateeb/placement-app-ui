@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/config/api";
+import { manageJobsPath } from "./api";
 import { MapPin, Smile } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +22,7 @@ const emojiChoices = [
 export function PostEditor({ draft, deadlineText, onChange, onFormChange, onKindChange, onDeadlineChange }: {
     draft: JobDraft;
     deadlineText: string;
-    onChange: (field: Exclude<keyof JobDraft, "kind" | keyof ApplicationFormSelection>, value: string) => void;
+    onChange: <K extends keyof JobDraft>(field: K, value: JobDraft[K]) => void;
     onFormChange: (selection: ApplicationFormSelection) => void;
     onKindChange: (kind: PostKind) => void;
     onDeadlineChange: (value: string) => void;
@@ -28,6 +31,12 @@ export function PostEditor({ draft, deadlineText, onChange, onFormChange, onKind
     const [locationOpen, setLocationOpen] = useState(Boolean(draft.location));
     const editor = useRef<HTMLTextAreaElement>(null);
     const isJob = draft.kind === "job";
+    const sources = useQuery({
+        queryKey: ["academicSources"],
+        queryFn: async ({ signal }) => (await api.get<string[]>(manageJobsPath + "/academic-sources", { signal })).data,
+        enabled: isJob,
+        retry: false,
+    });
     const length = [...draft.description].length;
 
     function addEmoji(symbol: string) {
@@ -117,6 +126,40 @@ export function PostEditor({ draft, deadlineText, onChange, onFormChange, onKind
                             Optional. Enter the employer’s email domain for its icon. Leave blank if you’re unsure of the source.
                         </FieldDescription>
                     </Field>
+                    <fieldset className="grid gap-3 rounded-lg border p-4">
+                        <legend className="px-1 text-sm font-medium">Academic eligibility (optional)</legend>
+                        <FieldDescription>Everyone in the audience sees the job. Applying requires the selected information to have synced within seven days.</FieldDescription>
+                        <Field>
+                            <FieldLabel htmlFor="academic-source">Student data source</FieldLabel>
+                            <select id="academic-source" className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                                value={draft.academicSource ?? ""} onChange={event => onChange("academicSource", event.target.value)}
+                                required={draft.minimumCgpa != null || draft.noActiveBacklogs}>
+                                <option value="">Choose a source</option>
+                                {Array.isArray(sources.data) && sources.data.map(id => <option key={id}>{id}</option>)}
+                            </select>
+                            {sources.isError && <FieldDescription>Could not load student sources.</FieldDescription>}
+                            {sources.data?.length === 0 && <FieldDescription>Configure student sync to use these rules.</FieldDescription>}
+                        </Field>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <Field>
+                                <FieldLabel htmlFor="minimum-cgpa">Minimum CGPA</FieldLabel>
+                                <Input id="minimum-cgpa" type="number" min="0" max={draft.gradingScale} step="any"
+                                    required={draft.gradingScale != null} value={draft.minimumCgpa ?? ""}
+                                    onChange={event => onChange("minimumCgpa", event.target.value ? event.target.valueAsNumber : undefined)} />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor="grading-scale">Scale maximum</FieldLabel>
+                                <Input id="grading-scale" type="number" min="0" step="any" placeholder="e.g. 10"
+                                    required={draft.minimumCgpa != null} value={draft.gradingScale ?? ""}
+                                    onChange={event => onChange("gradingScale", event.target.value ? event.target.valueAsNumber : undefined)} />
+                            </Field>
+                        </div>
+                        <label className="flex items-center gap-2 text-sm">
+                            <input type="checkbox" checked={draft.noActiveBacklogs ?? false}
+                                onChange={event => onChange("noActiveBacklogs", event.target.checked)} />
+                            No active backlogs
+                        </label>
+                    </fieldset>
                     <Field>
                         <FieldLabel htmlFor="job-requirements">Requirements</FieldLabel>
                         <Textarea id="job-requirements" rows={3} maxLength={5_000} value={draft.requirements}

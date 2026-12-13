@@ -38,7 +38,10 @@ export function JobApplication({ job }: { job: DeliveredJob }) {
                     </span>}
                 </div>
             )}
-            {!appliedAt && job.acceptsApplications && (job.applicationFormId ? (
+            {!appliedAt && job.acceptsApplications && job.eligibilityReason && (
+                <p role="status" className="text-sm text-muted-foreground">{job.eligibilityReason}</p>
+            )}
+            {!appliedAt && job.acceptsApplications && !job.eligibilityReason && (job.applicationFormId ? (
                 <Button asChild><Link to={jobApplicationPath(job.id)}>Apply</Link></Button>
             ) : (
                 <Button type="button" disabled={application.isPending} onClick={() => application.mutate()}>

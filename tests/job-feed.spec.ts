@@ -14,7 +14,7 @@ const closedJob = {
     acceptsApplications: false, appliedAt: "2026-12-02T12:00:00Z",
 };
 const ambiguous = { ...job, id: 33, company: "Moon Studios", title: "Graduate trainee", sourceDomain: "gmail.com" };
-const noSource = { ...job, id: 34, company: "Aster", title: "Data intern", sourceDomain: undefined };
+const noSource = { ...job, id: 34, minimumCgpa: 7.5, gradingScale: 10, noActiveBacklogs: true, eligibilityReason: "CGPA is missing.", company: "Aster", title: "Data intern", sourceDomain: undefined };
 
 for (const width of [390, 1440]) {
     test(`students can scan, expand and open scoped job cards at ${width}px`, async ({ page }) => {
@@ -51,6 +51,10 @@ for (const width of [390, 1440]) {
         await expect(closed.getByText("OW", { exact: true })).toBeVisible();
         await expect(page.getByRole("article", { name: ambiguous.title }).getByText("MS", { exact: true })).toBeVisible();
         await expect(page.getByRole("article", { name: noSource.title }).getByText("A", { exact: true })).toBeVisible();
+        const blocked = page.getByRole("article", { name: noSource.title });
+        await expect(blocked.getByText("Minimum CGPA 7.5/10 · No active backlogs")).toBeVisible();
+        await expect(blocked.getByRole("status")).toHaveText("CGPA is missing.");
+        await expect(blocked.getByRole("link", { name: "Apply", exact: true })).toHaveCount(0);
         expect([...iconRequests].sort()).toEqual([31, 32, 33].map(id => `/api/v1/jobs/${id}/company-icon`));
         await expect(card.locator(`time[datetime="${job.deadline}"]`)).toBeVisible();
         await expect(card.locator(`time[datetime="${job.publishedAt}"]`)).toBeVisible();

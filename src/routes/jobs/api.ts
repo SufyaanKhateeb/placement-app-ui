@@ -27,6 +27,10 @@ export type JobDraft = ApplicationDetails & {
     location: string;
     company: string;
     sourceDomain?: string;
+    academicSource?: string;
+    minimumCgpa?: number;
+    gradingScale?: number;
+    noActiveBacklogs?: boolean;
     title: string;
     description: string;
     requirements: string;
@@ -49,7 +53,7 @@ export type ApplicationSubmission = {
     values?: FormAnswers;
 };
 export type StudentApplicationHistory = StudentApplication & { submissions: ApplicationSubmission[] };
-export type DeliveredJob = Job & Partial<ApplicationReceipt> & { acceptsApplications: boolean };
+export type DeliveredJob = Job & Partial<ApplicationReceipt> & { acceptsApplications: boolean; eligibilityReason?: string };
 export type Applicant = ApplicationReceipt & { id: number; userId: number; firstName: string; lastName: string; email: string; hasAnswers?: boolean };
 export type ApplicationView = { appliedAt?: string; form?: PublishedForm; values?: FormAnswers; jobTitle?: string; company?: string; updatePending?: boolean };
 export type PendingApplicationUpdate = Pick<Job, "id" | "title" | "company">;

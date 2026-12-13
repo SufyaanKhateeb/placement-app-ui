@@ -45,6 +45,10 @@ function editableDraft(job: AdminJob): JobDraft {
         title: job.title,
         description: job.description,
         requirements: job.requirements,
+        academicSource: job.academicSource,
+        minimumCgpa: job.minimumCgpa,
+        gradingScale: job.gradingScale,
+        noActiveBacklogs: job.noActiveBacklogs,
         deadline: job.deadline,
         contact: job.contact,
         applicationInstructions: job.applicationInstructions,
@@ -105,6 +109,10 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     const ready = draft.description.trim() && (!isJob || (draft.company.trim() && draft.title.trim()));
     const preview: JobDraft = {
         ...draft,
+        academicSource: isJob && (draft.minimumCgpa != null || draft.noActiveBacklogs) ? draft.academicSource : undefined,
+        minimumCgpa: isJob ? draft.minimumCgpa : undefined,
+        gradingScale: isJob ? draft.gradingScale : undefined,
+        noActiveBacklogs: isJob && draft.noActiveBacklogs || undefined,
         location: draft.location.trim(),
         company: isJob ? draft.company.trim() : "",
         sourceDomain: isJob ? draft.sourceDomain?.trim().toLowerCase() || undefined : undefined,
@@ -170,7 +178,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         },
     });
 
-    function updateDraft(field: Exclude<keyof JobDraft, "kind" | keyof ApplicationFormSelection>, value: string) {
+    function updateDraft<K extends keyof JobDraft>(field: K, value: JobDraft[K]) {
         setDraft(current => ({ ...current, [field]: value }));
         setSaved(false);
     }
