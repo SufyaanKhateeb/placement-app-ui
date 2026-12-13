@@ -104,7 +104,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         retry: false,
     });
     const estimate = useAudienceEstimate(job.publishedAt ? initialAudience : audience);
-    const hasAudience = audience.verifiedUsers || audience.roleIds.length > 0;
+    const hasAudience = audience.verifiedUsers || audience.roleIds.length > 0 || !!audience.savedIds?.length;
     const isJob = draft.kind === "job";
     const ready = draft.description.trim() && (!isJob || (draft.company.trim() && draft.title.trim()));
     const preview: JobDraft = {
@@ -217,7 +217,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
             {job.publishedAt ? (
                 <>
                     <p role="status" className="text-sm font-medium">Delivered to {recipientLabel(job.recipientCount)}.</p>
-                    <AudienceSummary audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
+                    <AudienceSummary snapshot={job.savedSnapshot} audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
                     <JobCard job={job} iconPath={previewCompanyIconPath(job.sourceDomain)} action={<JobApplicationPreview deadline={job.deadline} />}>
                         <ApplicationPreview selection={job} />
                     </JobCard>
