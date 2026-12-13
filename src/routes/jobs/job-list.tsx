@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BriefcaseBusiness, Plus, Search } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, ChevronRight, Megaphone, Plus, Search, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -45,58 +45,108 @@ function AdminJobsList() {
             navigate(adminJobPath(job.id));
         },
     });
+    const [status, setStatus] = useState("All");
+    const [query, setQuery] = useState("");
     const items = jobs.data?.pages.flatMap(page => page.items) ?? [];
+    const term = query.trim().toLowerCase();
+    const visible = items.filter(job => {
+        if (status !== "All" && (status === "Published") !== Boolean(job.publishedAt)) return false;
+        return !term || [job.title, job.company, job.description].some(value => value?.toLowerCase().includes(term));
+    });
 
     return (
-        <section className="workspace-page mx-auto max-w-4xl">
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="mr-auto text-xl font-semibold">Manage jobs</h1>
-                {canPublish && <Button asChild variant="outline" size="sm"><Link to="/admin/jobs/audiences">Audience Builder</Link></Button>}
-                {canPublish && <Button type="button" size="sm" disabled={create.isPending} onClick={() => create.mutate()}>
-                    <Plus data-icon="inline-start" aria-hidden="true" />
-                    {create.isPending ? "Creating…" : "New post"}
-                </Button>}
+        <section className="workspace-page">
+            <header className="flex flex-wrap items-center gap-3">
+                <div className="mr-auto">
+                    <h1 className="text-xl font-semibold tracking-tight">Manage jobs</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">{canPublish
+                        ? "Create opportunities and announcements for students."
+                        : "Browse published opportunities and review applicants."}</p>
+                </div>
+                {canPublish && <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline" size="sm" className="gap-2">
+                        <Link to="/admin/jobs/audiences"><Users data-icon="inline-start" aria-hidden />Audience Builder</Link>
+                    </Button>
+                    <Button size="sm" className="gap-1.5" disabled={create.isPending} onClick={() => create.mutate()}>
+                        <Plus data-icon="inline-start" aria-hidden />{create.isPending ? "Creating…" : "New post"}
+                    </Button>
+                </div>}
             </header>
             {create.isError && <Alert variant="destructive"><AlertDescription>{requestError(create.error, "Could not create the draft.")}</AlertDescription></Alert>}
             {jobs.isPending && <p role="status">Loading jobs…</p>}
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load jobs.")}</AlertDescription></Alert>}
             {jobs.isSuccess && items.length === 0 && <JobsEmpty admin canPublish={canPublish} />}
-            {items.length > 0 && (
-                <ul className="divide-y rounded-md border">
-                    {items.map(job => {
-                        const title = job.kind === "post" ? job.description.trim().slice(0, 100) || "Untitled post" : job.title || "Untitled job opportunity";
-                        const details = <>
-                            <span className="flex min-w-0 flex-col gap-1">
-                                <span className="break-words text-sm font-medium">{title}</span>
-                                {job.company && <span className="break-words text-xs text-muted-foreground">{job.company}</span>}
-                            </span>
-                            <span className="flex shrink-0 flex-wrap items-center gap-2">
-                                {job.publishedAt && <span className="text-xs text-muted-foreground">{recipientLabel(job.recipientCount)}</span>}
-                                <Badge variant={job.publishedAt ? "default" : "secondary"}>{job.publishedAt ? "Published" : "Draft"}</Badge>
-                            </span>
-                        </>;
-                        const row = "flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3 p-4";
-                        return (
-                            <li key={job.id} className="flex flex-wrap items-center">
-                                {canPublish
-                                    ? <Link to={adminJobPath(job.id)} className={row + " hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"}>{details}</Link>
-                                    : <div className={row}>{details}</div>}
-                                {canViewApplicants && job.kind === "job" && job.publishedAt && (
-                                    <Button variant="outline" size="sm" className="m-2 mr-4" asChild>
-                                        <Link to={jobApplicantsPath(job.id)} aria-label={`View applicants for ${title}`}>View applicants</Link>
-                                    </Button>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
+            {items.length > 0 && <div className="grid min-w-0 gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    {canPublish && <div role="group" aria-label="Publication status" className="inline-flex rounded-lg bg-muted p-1">
+                        {["All", "Drafts", "Published"].map(value => (
+                            <Button key={value} size="sm" variant="ghost" aria-pressed={status === value}
+                                className="h-8 rounded-md text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm motion-safe:[transition-duration:120ms] motion-safe:ease-out motion-reduce:transition-none"
+                                onClick={() => setStatus(value)}>{value}</Button>
+                        ))}
+                    </div>}
+                    <div className="relative w-full sm:w-72">
+                        <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-muted-foreground" aria-hidden />
+                        <Input type="search" className="h-9 pl-9" aria-label="Search posts" placeholder="Search title, company or text"
+                            value={query} onChange={event => setQuery(event.target.value)} />
+                    </div>
+                </div>
+                <div className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
+                    <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+                        <span className="font-medium">Jobs and posts</span>
+                        <span role="status">{visible.length} of {items.length}{jobs.hasNextPage ? " loaded" : ""}</span>
+                    </div>
+                    {visible.length ? <ul key={status} className="workspace-view-enter divide-y">
+                        {visible.map(job => <AdminPostRow key={job.id} job={job} canPublish={!!canPublish} canViewApplicants={!!canViewApplicants} />)}
+                    </ul> : <div className="grid justify-items-center gap-3 px-4 py-10 text-center text-sm">
+                        <p>{jobs.hasNextPage ? "No matches in the loaded posts." : "No posts match these filters."}</p>
+                        <Button variant="outline" size="sm" className="gap-1" onClick={() => { setStatus("All"); setQuery(""); }}>
+                            <X data-icon="inline-start" aria-hidden />Clear filters
+                        </Button>
+                    </div>}
+                </div>
+            </div>}
             {jobs.hasNextPage && (
                 <Button type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
                     onClick={() => void jobs.fetchNextPage()}>Load more</Button>
             )}
         </section>
     );
+}
+
+function AdminPostRow({ job, canPublish, canViewApplicants }: { job: AdminJob; canPublish: boolean; canViewApplicants: boolean }) {
+    const isJob = job.kind === "job";
+    const title = isJob ? job.title || "Untitled job opportunity" : job.description.trim().slice(0, 100) || "Untitled post";
+    const Icon = isJob ? BriefcaseBusiness : Megaphone;
+    const applicants = canViewApplicants && isJob && job.publishedAt;
+    return <li className="group relative flex flex-wrap items-center gap-3 p-4 hover:bg-muted/40 focus-within:bg-muted/40 motion-safe:transition-colors motion-safe:[transition-duration:120ms] motion-safe:ease-out">
+        <div className="flex min-w-0 basis-full items-center gap-3 min-[940px]:flex-1">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg border bg-background text-muted-foreground">
+                <Icon className="size-[18px]" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-medium">
+                    {canPublish ? <Link to={adminJobPath(job.id)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">{title}</Link> : title}
+                </h2>
+                <p className="mt-1 truncate text-xs text-muted-foreground">
+                    {isJob ? job.company || "Job opportunity" : "Announcement"}
+                    {job.publishedAt && <> · <time dateTime={job.publishedAt}>{new Date(job.publishedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</time></>}
+                </p>
+            </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground min-[940px]:w-52 min-[940px]:justify-between">
+            <Badge variant="outline" className={job.publishedAt ? "gap-1.5 text-success" : "gap-1.5 text-muted-foreground"}>
+                <span className="size-1.5 rounded-full bg-current" />{job.publishedAt ? "Published" : "Draft"}
+            </Badge>
+            {job.publishedAt && <span className="flex items-center gap-1.5 tabular-nums"><Users aria-hidden className="size-3.5" />{recipientLabel(job.recipientCount)}</span>}
+        </div>
+        {canViewApplicants && <div className="ml-auto flex justify-end empty:hidden min-[940px]:w-36 min-[940px]:empty:block">
+            {applicants && <Button variant="outline" size="sm" className="relative" asChild>
+                <Link to={jobApplicantsPath(job.id)} aria-label={`View applicants for ${title}`}>View applicants</Link>
+            </Button>}
+        </div>}
+        {canPublish && <ChevronRight aria-hidden className="hidden size-4 text-muted-foreground motion-safe:transition-transform motion-safe:[transition-duration:120ms] motion-safe:ease-out motion-safe:group-hover:translate-x-0.5 min-[940px]:block" />}
+    </li>;
 }
 
 export function StudentJobsPage() {
