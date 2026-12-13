@@ -16,7 +16,7 @@ import {
     DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-export default function ProfileButton() {
+export default function ProfileButton({ expanded = false }: { expanded?: boolean }) {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
@@ -39,8 +39,12 @@ export default function ProfileButton() {
     const initials = (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase();
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" />} aria-label="Account menu">
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className={expanded ? "min-w-0 flex-1 justify-start gap-2 px-1" : undefined} />} aria-label="Account menu">
                 <Avatar className="size-8"><AvatarFallback>{initials || "?"}</AvatarFallback></Avatar>
+                {expanded && <span className="min-w-0 text-left">
+                    <span className="block truncate text-xs font-semibold">{user.firstName} {user.lastName}</span>
+                    <span className="block text-xs text-muted-foreground">{user.role === "admin" ? "Admin" : "Student"}</span>
+                </span>}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
                 <div className="px-2 py-1.5 text-sm font-semibold [overflow-wrap:anywhere]">{user.email}</div>

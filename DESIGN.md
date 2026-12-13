@@ -13,7 +13,9 @@ The browser inspection established which regions persisted across desktop views.
 
 ## Placement App visual system
 
-Use a compact 192px navigation rail on authenticated desktop views, with the workspace brand at the top and account and theme controls at the bottom. The content pane sits next to it with an 8px inset on the outer edges. The public layout and mobile workspace use a top bar. The mobile navigation opens in a sheet built on UI SDK Dialog.
+Use a 192px navigation rail that collapses to 60px on authenticated desktop views, with the workspace brand at the top and account and theme controls at the bottom. The content pane sits next to it with an 8px inset on the outer edges. The public layout and mobile workspace use a top bar. The mobile navigation opens in a sheet built on UI SDK Dialog.
+
+Group destinations under Workspace, Management and Settings, following the [shadcn sidebar blocks](https://ui.shadcn.com/blocks/sidebar). Keep permission checks and link order identical in the mobile drawer and desktop rail.
 
 Placement App uses the Shadcnblocks Linear theme. Light mode uses a soft indigo primary action and near-white surfaces. Dark mode uses a near-white primary action, darker surfaces, and indigo secondary accents. The workspace perimeter uses the theme sidebar color. Filled buttons use dark text on the light-mode primary and dark-mode secondary surfaces for contrast. [Shadcnblocks Linear theme](https://www.shadcnblocks.com/theme/linear)
 

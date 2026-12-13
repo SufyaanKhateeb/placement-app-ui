@@ -18,7 +18,7 @@
 .workspace-rail {
     @apply bg-sidebar text-sidebar-foreground;
     min-width: 0;
-    padding: 0.75rem 0.625rem 0.5rem;
+    padding: 1rem 0.5rem 0.5rem;
 }
 
 .workspace-nav-link {
@@ -26,7 +26,12 @@
 }
 
 .workspace-nav-link[aria-current="page"] {
-    @apply bg-sidebar-accent text-sidebar-accent-foreground;
+    background: color-mix(in oklab, var(--link) 16%, var(--sidebar));
+    @apply font-medium text-sidebar-accent-foreground;
+}
+
+.workspace-nav-link[aria-current="page"] svg {
+    @apply text-link;
 }
 
 .workspace-page {
@@ -361,7 +366,7 @@
 
 @media (min-width: 768px) {
     .workspace-shell[data-workspace="true"] {
-        grid-template-columns: 12rem minmax(0, 1fr);
+        grid-template-columns: auto minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr);
     }
 
