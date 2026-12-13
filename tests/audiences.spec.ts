@@ -72,3 +72,42 @@ test("browse, compare years, save, edit and publish to a saved audience by keybo
     await expect(page.getByText("Delivered to 1 student.")).toBeVisible();
     await expect(page.getByText("Graduating class")).toBeVisible();
 });
+
+test("sidebar and mobile drawer share publisher navigation and current page", async ({ page }) => {
+    let permissions = ["jobs.publish"];
+    await page.route("**/api/v1/**", route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+            return route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
+                role: "admin", permissions, verified: true } });
+        }
+        if (path.endsWith("/audiences")) return route.fulfill({ json: { fields: {}, saved: [] } });
+        if (path.endsWith("/preview")) return route.fulfill({ json: { total: 0, users: [] } });
+        return route.fulfill({ json: { items: [], count: 1 } });
+    });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/admin/jobs");
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    const audiences = nav.getByRole("link", { name: "Audiences" });
+    const jobs = nav.getByRole("link", { name: "Manage jobs" });
+    await page.getByRole("button", { name: "Collapse sidebar" }).press("Enter");
+    await expect(nav.getByRole("link", { name: "Notifications, 1 unread" })).toBeVisible();
+    await audiences.press("Enter");
+    await expect(audiences).toHaveAttribute("aria-current", "page");
+    await expect(jobs).not.toHaveAttribute("aria-current", "page");
+    await page.getByRole("button", { name: "Expand sidebar" }).press("Enter");
+    await expect(nav.getByText("Management")).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const open = page.getByRole("button", { name: "Open navigation" });
+    await open.press("Enter");
+    await expect(audiences).toHaveAttribute("aria-current", "page");
+    await jobs.press("Enter");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(page).toHaveURL(/\/admin\/jobs$/);
+    permissions = ["jobs.applicants.view"];
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Manage jobs" })).toBeVisible();
+    await open.press("Enter");
+    await expect(jobs).toBeVisible();
+    await expect(audiences).toHaveCount(0);
+});
