@@ -107,6 +107,14 @@ export function JobCard({ job, action, children, detail = false, detailPath, ico
                     {isJob && action}
                 </div>
             )}
+            {(job.minimumCgpa != null || job.noActiveBacklogs) && (
+                <p className="text-sm font-medium">
+                    {[
+                        job.minimumCgpa != null && `Minimum CGPA ${job.minimumCgpa}/${job.gradingScale}`,
+                        job.noActiveBacklogs && "No active backlogs",
+                    ].filter(Boolean).join(" · ")}
+                </p>
+            )}
             {job.requirements && (
                 <section className="flex flex-col gap-1">
                     <SectionTitle className="text-sm font-semibold">Requirements</SectionTitle>

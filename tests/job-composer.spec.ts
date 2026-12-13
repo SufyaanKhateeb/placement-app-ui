@@ -53,6 +53,8 @@ for (const scenario of [
                 }
             } else if (path.endsWith("/31")) {
                 await route.fulfill({ json: posting });
+            } else if (path.endsWith("/academic-sources")) {
+                await route.fulfill({ json: ["registrar"] });
             } else if (path.endsWith("/audience-roles")) {
                 await route.fulfill({ json: roles });
             } else if (path.endsWith("/company-icon")) {
@@ -95,11 +97,22 @@ for (const scenario of [
             await expect(page.getByLabel("Company")).toHaveValue("Northstar");
             await expect(page.getByLabel("About the role")).toHaveValue("Join the product team.");
         }
+        if (scenario.name === "combined") {
+            await page.getByLabel("Student data source").selectOption("registrar");
+            await page.getByLabel("Minimum CGPA").fill("7.5");
+            await page.getByLabel("Scale maximum").fill("10");
+            await page.getByLabel("No active backlogs").check();
+        }
         await page.getByLabel(textLabel).fill(postText);
         if (!blank) await page.getByLabel("Source email domain").fill("Northstar.Example");
         await page.getByRole("button", { name: "Save draft" }).click();
         await expect(page.getByText("Draft saved.")).toBeVisible();
         await page.reload();
+        if (scenario.name === "combined") {
+            await expect(page.getByLabel("Minimum CGPA")).toHaveValue("7.5");
+            await expect(page.getByLabel("No active backlogs")).toBeChecked();
+            expect(posting).toMatchObject({ academicSource: "registrar", gradingScale: 10, minimumCgpa: 7.5, noActiveBacklogs: true });
+        }
         await expect(page.getByLabel(textLabel)).toHaveValue(postText);
         if (!blank) await expect(page.getByLabel("Source email domain")).toHaveValue("northstar.example");
         if (blank) {
