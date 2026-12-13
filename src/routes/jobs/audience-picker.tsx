@@ -1,3 +1,4 @@
+import { Users } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,34 +20,36 @@ export function AudiencePicker({ audience, roles, onChange }: {
 
     return (
         <FieldSet className="min-w-0 gap-4" aria-describedby="job-audience-rule">
-            <FieldLegend>Audience</FieldLegend>
-            <FieldDescription id="job-audience-rule">Only placement-verified students can receive posts. Each student who matches any selection receives one copy. Saved filters run again when you publish.</FieldDescription>
+            <FieldLegend className="flex items-center gap-2 text-sm font-semibold"><Users aria-hidden className="size-4" />Audience</FieldLegend>
+            <FieldDescription id="job-audience-rule">Each placement-verified student matching any selection gets one copy. Filters run at publication.</FieldDescription>
             <FieldGroup className="gap-4">
                 <Field orientation="horizontal">
                     <Checkbox id="job-verified-users" checked={audience.verifiedUsers}
                         onCheckedChange={checked => onChange({ ...audience, verifiedUsers: checked === true })} />
                     <FieldLabel htmlFor="job-verified-users">All verified users</FieldLabel>
                 </Field>
-                <fieldset className="grid gap-2">
+                <fieldset className="grid min-w-0 gap-2">
                     <legend className="mb-2 text-sm font-medium">Saved audiences</legend>
                     {saved.isError && <p role="alert">Could not load saved audiences.</p>}
-                    {saved.data?.saved.map(item => {
-                        const ids = audience.savedIds ?? [];
-                        return <Field key={item.id} orientation="horizontal">
-                            <Checkbox id={"saved-" + item.id} checked={ids.includes(item.id)}
-                                disabled={ids.length >= 20 && !ids.includes(item.id)}
-                                onCheckedChange={checked => onChange({ ...audience, savedIds: checked
-                                    ? [...ids, item.id] : ids.filter(id => id !== item.id) })} />
-                            <FieldLabel className="break-words" htmlFor={"saved-" + item.id}>{item.name}</FieldLabel>
-                        </Field>;
-                    })}
-                    <FieldDescription>Choose up to 20. Final-year filters need synced year data. Engineering also requires the Engineering department.</FieldDescription>
+                    <div className="grid max-h-48 gap-3 overflow-y-auto p-1">
+                        {saved.data?.saved.map(item => {
+                            const ids = audience.savedIds ?? [];
+                            return <Field key={item.id} orientation="horizontal">
+                                <Checkbox id={"saved-" + item.id} checked={ids.includes(item.id)}
+                                    disabled={ids.length >= 20 && !ids.includes(item.id)}
+                                    onCheckedChange={checked => onChange({ ...audience, savedIds: checked
+                                        ? [...ids, item.id] : ids.filter(id => id !== item.id) })} />
+                                <FieldLabel className="break-words" htmlFor={"saved-" + item.id}>{item.name}</FieldLabel>
+                            </Field>;
+                        })}
+                    </div>
+                    <FieldDescription className="text-xs">Select up to 20. Final-year filters need synced years and Engineering also needs department data.</FieldDescription>
                 </fieldset>
                 <Field>
                     <FieldLabel htmlFor="job-role-search">Search roles</FieldLabel>
                     <Input id="job-role-search" type="search" value={search} onChange={event => setSearch(event.target.value)} />
                 </Field>
-                <div role="group" aria-label="Matching roles" className="flex max-h-52 flex-col gap-1 overflow-y-auto rounded-md border p-2">
+                <div role="group" aria-label="Matching roles" className="flex max-h-36 flex-col gap-1 overflow-y-auto rounded-md border p-2">
                     {matches.length === 0 && <p className="p-2 text-sm text-muted-foreground">No roles match your search.</p>}
                     {matches.map(role => {
                         const checked = audience.roleIds.includes(role.id);
@@ -98,7 +101,7 @@ export function AudienceEstimate({ estimate }: { estimate: ReturnType<typeof use
         </div>
     );
     return (
-        <p role="status" className="text-sm font-medium">
+        <p role="status" className="workspace-view-enter rounded-lg bg-muted p-3 text-sm font-medium">
             {estimate.isFetching ? "Estimating recipients…" : estimate.data ? "Estimated delivery to " + recipientLabel(estimate.data.recipientCount) : ""}
         </p>
     );

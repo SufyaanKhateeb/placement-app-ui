@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Eye, Send } from "lucide-react";
+import { ArrowLeft, Check, Eye, Save, Send, Users } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -23,6 +23,7 @@ import { JobCard } from "./job-card";
 import { JobApplicationPreview } from "./job-application";
 import { PostEditor } from "./post-editor";
 
+const composerLayout = "grid min-w-0 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]";
 const initialAudience: JobAudience = { verifiedUsers: false, roleIds: [] };
 
 function toLocalDateTime(value?: string) {
@@ -203,112 +204,141 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     }
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
-            <Button size="sm" variant="ghost" asChild className="self-start">
-                <Link to={manageJobsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />Manage jobs</Link>
-            </Button>
-            <header className="flex flex-col gap-2">
-                <Badge variant={job.publishedAt ? "default" : "secondary"} className="self-start">{job.publishedAt ? "Published" : "Draft"}</Badge>
-                <h1 tabIndex={-1} ref={stepHeading} className="text-2xl font-semibold tracking-tight outline-none">
-                    {job.publishedAt ? "Post published" : reviewing ? "Review post" : "Compose post"}
-                </h1>
+        <section className="workspace-page">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <Link className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" to={manageJobsPath}>
+                        <ArrowLeft className="size-3.5" aria-hidden />Manage jobs
+                    </Link>
+                    <div className="flex items-center gap-2.5">
+                        <h1 tabIndex={-1} ref={stepHeading} className="text-xl font-semibold tracking-tight outline-none">
+                            {job.publishedAt ? "Post published" : reviewing ? "Review post" : "Compose post"}
+                        </h1>
+                        <Badge variant="outline" className={job.publishedAt ? "text-success" : "text-muted-foreground"}>
+                            {job.publishedAt ? "Published" : "Draft"}
+                        </Badge>
+                    </div>
+                </div>
+                {!job.publishedAt && <ol aria-label="Publishing steps" className="flex items-center gap-3 text-xs font-medium">
+                    {["Compose", "Review"].map((label, index) => {
+                        const active = index === Number(reviewing);
+                        return <li key={label} aria-current={active ? "step" : undefined}
+                            className="flex items-center gap-2 text-muted-foreground aria-[current=step]:text-foreground">
+                            {index === 1 && <span className="mr-1 h-px w-8 bg-border" />}
+                            <span className={`grid size-6 place-items-center rounded-full motion-safe:transition-colors motion-safe:[transition-duration:120ms] motion-safe:ease-out ${active ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                                {reviewing && !index ? <Check aria-hidden className="size-3.5" /> : index + 1}
+                            </span>{label}
+                        </li>;
+                    })}
+                </ol>}
             </header>
             {write.isError && <Alert variant="destructive"><AlertDescription>{requestError(write.error, reviewing ? "Could not publish the post." : "Could not save the draft.")}</AlertDescription></Alert>}
             {job.publishedAt ? (
-                <>
-                    <p role="status" className="text-sm font-medium">Delivered to {recipientLabel(job.recipientCount)}.</p>
-                    <AudienceSummary snapshot={job.savedSnapshot} audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
+                <div key="published" className={`workspace-view-enter ${composerLayout}`}>
                     <JobCard job={job} iconPath={previewCompanyIconPath(job.sourceDomain)} action={<JobApplicationPreview deadline={job.deadline} />}>
                         <ApplicationPreview selection={job} />
                     </JobCard>
-                    {job.kind === "job" && (
-                        <>
-                            <Button type="button" variant="outline" className="self-start" aria-expanded={editingApplication}
-                                aria-controls="published-application-details" disabled={updateApplication.isPending}
-                                onClick={() => {
-                                    setEditingApplication(open => !open);
-                                    setDraft(editableDraft(job));
-                                    setSaved(false);
-                                    updateApplication.reset();
-                                }}>
-                                {editingApplication ? "Close application editor" : "Edit application details"}
-                            </Button>
-                            <div id="published-application-details" hidden={!editingApplication}>
-                                {editingApplication && (
-                                    <form className="flex flex-col gap-4 rounded-lg border p-4" onSubmit={event => {
-                                        event.preventDefault();
-                                        if (!updateApplication.isPending) updateApplication.mutate();
+                    <div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="flex items-center gap-2 text-sm font-semibold"><Users className="size-4" aria-hidden />Delivery</h2>
+                        <p role="status" className="text-sm">Delivered to {recipientLabel(job.recipientCount)}.</p>
+                        <AudienceSummary snapshot={job.savedSnapshot} audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
+                        {job.kind === "job" && (
+                            <>
+                                <Button type="button" variant="outline" className="self-start" aria-expanded={editingApplication}
+                                    aria-controls="published-application-details" disabled={updateApplication.isPending}
+                                    onClick={() => {
+                                        setEditingApplication(open => !open);
+                                        setDraft(editableDraft(job));
+                                        setSaved(false);
+                                        updateApplication.reset();
                                     }}>
-                                        <ApplicationFields details={draft} onFormChange={updateForm}
-                                            onNotesChange={value => updateDraft("applicationInstructions", value)} />
-                                        {updateApplication.isError && (
-                                            <Alert variant="destructive"><AlertDescription>{requestError(updateApplication.error, "Could not save application details.")}</AlertDescription></Alert>
-                                        )}
-                                        <Button type="submit" className="self-start" disabled={updateApplication.isPending}>
-                                            {updateApplication.isPending ? "Saving…" : "Save application details"}
-                                        </Button>
-                                        {saved && <p role="status" className="text-sm text-muted-foreground">Application details saved.</p>}
-                                    </form>
-                                )}
-                            </div>
-                        </>
-                    )}
-                    {job.kind === "job" && user?.permissions.includes(permissions.viewApplicants) && (
-                        <Button variant="outline" asChild className="self-start">
-                            <Link to={jobApplicantsPath(job.id)}>View applicants</Link>
-                        </Button>
-                    )}
-                </>
+                                    {editingApplication ? "Close application editor" : "Edit application details"}
+                                </Button>
+                                <div id="published-application-details" hidden={!editingApplication}>
+                                    {editingApplication && (
+                                        <form className="workspace-view-enter flex min-w-0 flex-col gap-4 border-t pt-4" onSubmit={event => {
+                                            event.preventDefault();
+                                            if (!updateApplication.isPending) updateApplication.mutate();
+                                        }}>
+                                            <ApplicationFields details={draft} onFormChange={updateForm}
+                                                onNotesChange={value => updateDraft("applicationInstructions", value)} />
+                                            {updateApplication.isError && (
+                                                <Alert variant="destructive"><AlertDescription>{requestError(updateApplication.error, "Could not save application details.")}</AlertDescription></Alert>
+                                            )}
+                                            <Button type="submit" className="self-start" disabled={updateApplication.isPending}>
+                                                {updateApplication.isPending ? "Saving…" : "Save application details"}
+                                            </Button>
+                                            {saved && <p role="status" className="text-sm text-muted-foreground">Application details saved.</p>}
+                                        </form>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                        {job.kind === "job" && user?.permissions.includes(permissions.viewApplicants) && (
+                            <Button variant="outline" asChild className="self-start">
+                                <Link to={jobApplicantsPath(job.id)}>View applicants</Link>
+                            </Button>
+                        )}
+                    </div>
+                </div>
             ) : reviewing ? (
-                <div className="flex flex-col gap-5">
+                <div key="review" className={`workspace-view-enter ${composerLayout}`}>
                     <JobCard job={preview} iconPath={previewCompanyIconPath(preview.sourceDomain)} action={<JobApplicationPreview deadline={preview.deadline} />}>
                         <ApplicationPreview selection={preview} />
                     </JobCard>
-                    <section aria-label="Audience review" className="flex flex-col gap-3 rounded-lg border p-4">
-                        <h2 className="text-sm font-semibold">Audience</h2>
+                    <section aria-label="Audience review" className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm">
+                        <h2 className="flex items-center gap-2 text-sm font-semibold"><Users className="size-4" aria-hidden />Audience</h2>
                         <AudienceSummary audience={audience} roles={roles.data ?? []} />
                         <AudienceEstimate estimate={estimate} />
                         <p className="text-sm text-muted-foreground">Delivery is calculated again at publication time.</p>
+                        <div className="flex flex-wrap justify-between gap-2 border-t pt-4">
+                            <Button size="sm" type="button" variant="outline" disabled={write.isPending} onClick={() => changeStep(false)}>Back to editor</Button>
+                            <Button size="sm" className="gap-1.5" type="button" disabled={write.isPending || estimate.isFetching || estimate.isError || !estimate.data}
+                                onClick={() => write.mutate(true)}>
+                                <Send data-icon="inline-start" aria-hidden="true" />{write.isPending ? "Publishing…" : "Publish post"}
+                            </Button>
+                        </div>
                     </section>
-                    <div className="flex flex-wrap justify-between gap-3">
-                        <Button type="button" variant="outline" disabled={write.isPending} onClick={() => changeStep(false)}>Back to editor</Button>
-                        <Button type="button" disabled={write.isPending || estimate.isFetching || estimate.isError || !estimate.data}
-                            onClick={() => write.mutate(true)}>
-                            <Send data-icon="inline-start" aria-hidden="true" />{write.isPending ? "Publishing…" : "Publish post"}
-                        </Button>
-                    </div>
                 </div>
             ) : (
-                <form className="flex min-w-0 flex-col gap-6" onSubmit={review}>
-                    <PostEditor draft={draft} deadlineText={deadlineText} onChange={updateDraft} onFormChange={updateForm}
-                        onKindChange={kind => {
-                            setDraft(current => ({ ...current, kind }));
-                            setSaved(false);
-                        }}
-                        onDeadlineChange={value => { setDeadlineText(value); setSaved(false); }} />
-                    {roles.isPending && <p role="status">Loading audience roles…</p>}
-                    {roles.isError && (
-                        <Alert variant="destructive">
-                            <AlertDescription className="flex flex-wrap items-center gap-2">
-                                {requestError(roles.error, "Could not load audience roles.")}
-                                <Button type="button" size="sm" variant="outline" onClick={() => void roles.refetch()}>Retry roles</Button>
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    <div className="flex flex-col gap-3 rounded-lg border p-4">
-                        <AudiencePicker audience={audience} roles={roles.data ?? []} onChange={setAudience} />
-                        {hasAudience && <AudienceEstimate estimate={estimate} />}
+                <form className="workspace-view-enter flex min-w-0 flex-col gap-5 [&_:focus]:scroll-mb-32" onSubmit={review}>
+                    <div className={composerLayout}>
+                        <PostEditor draft={draft} deadlineText={deadlineText} onChange={updateDraft} onFormChange={updateForm}
+                            onKindChange={kind => {
+                                setDraft(current => ({ ...current, kind }));
+                                setSaved(false);
+                            }}
+                            onDeadlineChange={value => { setDeadlineText(value); setSaved(false); }} />
+                        <aside className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm">
+                            {roles.isPending && <p role="status">Loading audience roles…</p>}
+                            {roles.isError && (
+                                <Alert variant="destructive">
+                                    <AlertDescription className="flex flex-wrap items-center gap-2">
+                                        {requestError(roles.error, "Could not load audience roles.")}
+                                        <Button type="button" size="sm" variant="outline" onClick={() => void roles.refetch()}>Retry roles</Button>
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+                            <div className="flex min-w-0 flex-col gap-3">
+                                <AudiencePicker audience={audience} roles={roles.data ?? []} onChange={setAudience} />
+                                {hasAudience && <AudienceEstimate estimate={estimate} />}
+                            </div>
+                        </aside>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Button type="button" variant="outline" disabled={write.isPending} onClick={() => write.mutate(false)}>
-                            {write.isPending ? "Saving…" : "Save draft"}
-                        </Button>
-                        <Button type="submit" disabled={write.isPending || !ready || !hasAudience}>
-                            <Eye data-icon="inline-start" aria-hidden="true" />Preview and review
-                        </Button>
-                    </div>
-                    {(!ready || !hasAudience) && <FieldDescription>{isJob ? "Enter a company, job title, and description, and select an audience to preview." : "Write your post and select an audience to preview."}</FieldDescription>}
-                    {saved && <p role="status" className="text-sm text-muted-foreground">Draft saved.</p>}
+                    <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background/95 py-3 backdrop-blur-sm">
+                        {saved ? <p role="status" className="workspace-view-enter mr-auto text-sm text-success">Draft saved.</p>
+                            : (!ready || !hasAudience) && <FieldDescription className="mr-auto text-xs">
+                                {!ready ? (isJob ? "Add company, job title and description." : "Add post text.") : "Select an audience to preview."}
+                            </FieldDescription>}
+                        <div className="flex flex-wrap gap-2">
+                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" type="button" variant="outline" disabled={write.isPending} onClick={() => write.mutate(false)}>
+                                <Save aria-hidden className="size-4" />{write.isPending ? "Saving…" : "Save draft"}
+                            </Button>
+                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" type="submit" disabled={write.isPending || !ready || !hasAudience}>
+                                <Eye data-icon="inline-start" aria-hidden="true" />Preview and review
+                            </Button>
+                        </div>
+                    </footer>
                 </form>
             )}
         </section>

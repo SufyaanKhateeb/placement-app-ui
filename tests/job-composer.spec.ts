@@ -34,6 +34,7 @@ for (const scenario of [
 ] satisfies { name: string; width: number; audience: JobAudience; estimate: number; delivered: number }[]) {
     test(`admins review and publish a ${scenario.name} draft`, async ({ page }) => {
         const blank = scenario.name === "blank post";
+        await page.emulateMedia({ reducedMotion: blank ? "reduce" : "no-preference" });
         const textLabel = blank ? "Post text" : "About the role";
         const postText = blank ? "Placement briefing. ".repeat(16) + "Details at https://example.invalid/briefing." : "Work on a student-facing product.";
         await page.setViewportSize({ width: scenario.width, height: 844 });
@@ -83,6 +84,17 @@ for (const scenario of [
         });
 
         await page.goto("/admin/jobs");
+        if (scenario.name === "combined") {
+            await page.getByRole("button", { name: "Published", exact: true }).click();
+            await expect(page.getByText("No posts match these filters.")).toBeVisible();
+            await page.getByRole("button", { name: "Drafts" }).click();
+            const search = page.getByRole("searchbox", { name: "Search posts" });
+            await search.fill("northstar");
+            await expect(page.getByRole("link", { name: /Software intern/ })).toBeVisible();
+            await search.fill("unrelated");
+            await page.getByRole("button", { name: "Clear filters" }).click();
+            await expect(search).toHaveValue("");
+        }
         if (blank) {
             await page.getByRole("button", { name: "New post" }).click();
             await expect(page.getByRole("button", { name: "Blank post" })).toHaveAttribute("aria-pressed", "true");
@@ -147,6 +159,12 @@ for (const scenario of [
         await preview.press("Enter");
         await expect(page.getByRole("heading", { name: "Review post" })).toBeFocused();
         const card = page.getByRole("article");
+        const step = page.locator("main .workspace-view-enter").filter({ has: card });
+        await expect(step).toHaveCSS("animation-name", blank ? "none" : "workspace-view-enter");
+        if (!blank) {
+            await expect(step).toHaveCSS("animation-duration", "0.12s");
+            await expect(step).toHaveCSS("animation-timing-function", "ease-out");
+        }
         if (blank) {
             await expect(card).toContainText("📢");
             await expect(card).toContainText("Room 104");
@@ -167,6 +185,7 @@ for (const scenario of [
 
         await page.getByRole("button", { name: "Back to editor" }).press("Enter");
         await expect(page.getByRole("heading", { name: "Compose post" })).toBeFocused();
+        await expect(page.locator("main form").first()).toHaveCSS("animation-name", blank ? "none" : "workspace-view-enter");
         if (blank) {
             await expect(page.getByLabel("Post location")).toHaveValue("Room 104");
         } else {
