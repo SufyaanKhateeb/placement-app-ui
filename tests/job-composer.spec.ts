@@ -21,7 +21,8 @@ const formChoices = [{ id: applicationForm.id, version: applicationForm.version,
 async function selectApplicationForm(page: Page) {
     const picker = page.getByRole("combobox", { name: "Application form (optional)" });
     await expect(picker.getByRole("option", { name: "Company questions (v2)" })).toBeAttached();
-    await picker.press("ArrowDown");
+    // Native selects handle ArrowDown differently across platforms. Use keyboard typeahead.
+    await picker.pressSequentially("Company");
     await expect(picker).toHaveValue("41:2");
 }
 
