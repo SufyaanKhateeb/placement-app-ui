@@ -238,7 +238,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                     <JobCard job={job} iconPath={previewCompanyIconPath(job.sourceDomain)} action={<JobApplicationPreview deadline={job.deadline} />}>
                         <ApplicationPreview selection={job} />
                     </JobCard>
-                    <div className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm">
+                    <div className="workspace-panel flex flex-col gap-4 p-5">
                         <h2 className="flex items-center gap-2 text-sm font-semibold"><Users className="size-4" aria-hidden />Delivery</h2>
                         <p role="status" className="text-sm">Delivered to {recipientLabel(job.recipientCount)}.</p>
                         <AudienceSummary snapshot={job.savedSnapshot} audience={job.audience ?? initialAudience} roles={roles.data ?? []} />
@@ -286,7 +286,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                     <JobCard job={preview} iconPath={previewCompanyIconPath(preview.sourceDomain)} action={<JobApplicationPreview deadline={preview.deadline} />}>
                         <ApplicationPreview selection={preview} />
                     </JobCard>
-                    <section aria-label="Audience review" className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm">
+                    <section aria-label="Audience review" className="workspace-panel flex flex-col gap-4 p-5">
                         <h2 className="flex items-center gap-2 text-sm font-semibold"><Users className="size-4" aria-hidden />Audience</h2>
                         <AudienceSummary audience={audience} roles={roles.data ?? []} />
                         <AudienceEstimate estimate={estimate} />

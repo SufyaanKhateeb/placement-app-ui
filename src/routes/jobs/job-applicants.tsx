@@ -20,7 +20,7 @@ export function JobApplicantsPage() {
                 <Button variant="ghost" size="sm" asChild className="self-start">
                     <Link to={manageJobsPath}>Manage jobs</Link>
                 </Button>
-                <h1 className="text-xl font-semibold">Applicants</h1>
+                <header className="page-intro"><h1>Applicants</h1><p>Review application dates and submitted answers.</p></header>
                 {Number.isSafeInteger(jobID) && jobID > 0
                     ? <Applicants id={jobID} />
                     : <p>Job opportunity unavailable.</p>}
@@ -54,15 +54,15 @@ function Applicants({ id }: { id: number }) {
             {job && <h2 className="text-sm text-muted-foreground">{job.title} · {job.company}</h2>}
             {ready && items.length === 0 && <p>No applications yet.</p>}
             {items.length > 0 && (
-                <ul aria-label="Job applicants" className="divide-y rounded-md border">
+                <ul aria-label="Job applicants" className="workspace-panel divide-y">
                     {items.map(applicant => (
                         <li key={applicant.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
-                            <div className="flex min-w-0 flex-col gap-1 break-words">
+                            <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
                                 <span className="text-sm font-medium">{applicant.firstName} {applicant.lastName}</span>
                                 <span className="text-sm text-muted-foreground">{applicant.email}</span>
                                 {applicant.formSelfReported && <span className="text-xs text-muted-foreground">Earlier external submission · self-reported</span>}
                             </div>
-                            <time className="text-xs text-muted-foreground" dateTime={applicant.appliedAt}>
+                            <time className="text-xs tabular-nums text-muted-foreground" dateTime={applicant.appliedAt}>
                                 {new Date(applicant.appliedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
                             </time>
                             {applicant.hasAnswers && <ApplicantAnswers jobId={id} applicantId={applicant.id} viewerId={user?.id} />}

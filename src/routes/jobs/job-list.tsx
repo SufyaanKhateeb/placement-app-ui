@@ -167,7 +167,10 @@ export function StudentJobsPage() {
 
     return (
         <section className="workspace-page mx-auto max-w-3xl">
-            <h1 className="text-xl font-semibold">Job opportunities</h1>
+            <header className="page-intro">
+                <h1>Job opportunities</h1>
+                <p>Explore roles and announcements shared by your college.</p>
+            </header>
             {user && <ApplicationUpdates userId={user.id} />}
             <form role="search" aria-label="Job opportunities" className="flex flex-wrap items-center gap-2"
                 onSubmit={event => {
@@ -188,7 +191,7 @@ export function StudentJobsPage() {
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load job opportunities.")}</AlertDescription></Alert>}
             {ready && items.length === 0 && (search ? <p role="status" className="text-sm text-muted-foreground">No jobs match your search.</p> : <JobsEmpty />)}
             {items.length > 0 && (
-                <ul className="flex min-w-0 flex-col gap-3">
+                <ul key={search} className="flex min-w-0 flex-col gap-4">
                     {items.map(job => (
                         <li key={job.id}>
                             <JobCard job={job} detailPath={studentJobPath(job.id)} iconPath={jobCompanyIconPath(job.id)}

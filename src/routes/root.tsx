@@ -1,13 +1,10 @@
 import { homeEntry, isCoordinatorPreview } from "@/auth/sign-in-destination";
-import { ApplicationUpdates } from "./jobs/job-list";
-import { ArrowRight, BriefcaseBusiness, ClipboardList, GraduationCap, Inbox, Users, Bell, ChartNoAxesColumn, CalendarDays, CodeXml, FileText } from "lucide-react";
+import { WorkspaceHome } from "./workspace-home";
+import { ArrowRight, BriefcaseBusiness, GraduationCap, Users, ChartNoAxesColumn, CalendarDays, CodeXml, FileText } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
-import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { Button } from "@/components/ui/button";
-import { audiencesPath, manageJobsPath, myApplicationsPath, studentJobsPath } from "./jobs/api";
-import { notificationsPath } from "./notifications/api";
 import "./welcome.css";
 
 const exampleRole = "Software engineering internship";
@@ -63,39 +60,10 @@ function ActivityExample() {
     </figure>;
 }
 
-function WorkspaceHome({ userId, admin, access }: { userId: number; admin: boolean; access: string[] }) {
-    const can = (permission: string) => access.includes(permission);
-    const publish = can(permissions.publishJobs);
-    const review = can(permissions.viewApplicants);
-    const actions = [
-        { show: !admin, to: studentJobsPath, icon: BriefcaseBusiness, title: "Browse jobs", detail: "Check requirements and deadlines for openings shared with you." },
-        { show: !admin, to: myApplicationsPath, icon: ClipboardList, title: "My Applications", detail: "Review your submissions and check for requested updates." },
-        { show: admin && (publish || review), to: manageJobsPath, icon: BriefcaseBusiness, title: "Manage jobs",
-            detail: review ? "Check how many students received each opening and see who applied." : "Publish openings and check how many students received each one." },
-        { show: admin && publish, to: audiencesPath, icon: Users, title: "Audiences", detail: "Choose which students receive an opening and preview the group." },
-        { show: can(permissions.manageForms), to: "/admin/forms", icon: ClipboardList, title: "Manage forms", detail: "Build application forms and edit drafts." },
-        { show: can(permissions.reviewSubmissions), to: "/admin/submissions", icon: Inbox, title: "Submissions", detail: "Review student answers and request changes." },
-        { show: can(permissions.browseForms), to: "/forms", icon: ClipboardList, title: "Browse forms", detail: "Find forms shared with you." },
-        { show: true, to: notificationsPath, icon: Bell, title: "Notifications", detail: "Read the latest updates from your workspace." },
-    ];
-    return <section className="workspace-page">
-        <div className="workspace-page-heading"><h1>{admin ? "Placement coordination" : "My campus placements"}</h1></div>
-        {!admin && <ApplicationUpdates userId={userId} />}
-        <div className="grid gap-4 lg:grid-cols-2">
-            {actions.filter(action => action.show).map(({ to, icon: Icon, title, detail }) =>
-                <Link key={to} to={to} className="group flex items-start gap-4 rounded-xl border bg-card p-5 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
-                    <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-link" />
-                    <div><h2 className="font-medium">{title}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{detail}</p></div>
-                    <ArrowRight aria-hidden className="ml-auto mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
-                </Link>)}
-        </div>
-    </section>;
-}
-
 export default function Root() {
     const { data: user, isPending } = useGetUserQuery({ queryKey: ["getUser"] });
     const signingIn = useAuthStore(store => store.isAuthenticated);
-    if (user) return <WorkspaceHome userId={user.id} admin={user.role === "admin"} access={user.permissions} />;
+    if (user) return <WorkspaceHome userId={user.id} firstName={user.firstName} admin={user.role === "admin"} access={user.permissions} />;
     if (isPending || signingIn) return <p className="m-auto text-sm text-muted-foreground" role="status">Loading your workspace…</p>;
 
     return <PublicHome />;

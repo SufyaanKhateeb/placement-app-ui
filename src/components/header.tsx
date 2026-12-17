@@ -1,3 +1,4 @@
+import { WorkspaceBar } from "./workspace-bar";
 import { homeEntry, isCoordinatorPreview } from "@/auth/sign-in-destination";
 import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen, Users, Bell, BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, RefreshCw, Shield, type LucideIcon } from "lucide-react";
@@ -107,6 +108,7 @@ export default function Header() {
                     </div>
                 </aside>
             )}
+            {user && <WorkspaceBar groups={groups} />}
         </>
     );
 }

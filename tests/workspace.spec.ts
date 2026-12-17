@@ -1,0 +1,109 @@
+import { expect, test } from "@playwright/test";
+
+const openings = [
+    ["Software engineering intern", "Northstar Labs", 128],
+    ["Product analyst", "Orbit Works", 82],
+    ["Graduate engineer", "Meridian Systems", 156],
+    ["Design intern", "Field Studio", 45],
+] as const;
+
+for (const admin of [false, true]) {
+    const role = admin ? "admin" : "user";
+    test(role + " dashboard uses scoped records and provides keyboard page navigation", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "no-preference" });
+        const requested = new Set<string>();
+        const jobs = openings.map(([title, company, recipientCount], i) => ({
+            id: i + 1, kind: "job", title, company, recipientCount, publishedAt: "2026-12-09T11:00:00Z",
+            acceptsApplications: true, location: "Bengaluru", deadline: "2099-01-" + (19 - i) + "T10:00:00Z",
+        }));
+        await page.route("**/api/v1/**", route => {
+            const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+            requested.add(path);
+            if (path === "/users/me") return route.fulfill({ json: { id: 7, firstName: "Sam", lastName: "Thomas",
+                email: "test@example.invalid", role, permissions: admin
+                    ? ["jobs.applicants.view", "jobs.publish", "forms.manage", "submissions.review"] : ["forms.browse"], verified: true } });
+            if (path === "/admin/jobs") return route.fulfill({ json: { items: [...jobs, { ...jobs[0], id: 9, title: "Draft", publishedAt: null }], nextBefore: 8 } });
+            if (path === "/jobs") return route.fulfill({ json: { items: [...jobs, { ...jobs[0], id: 9, title: "Closed", acceptsApplications: false }] } });
+            if (path === "/my-applications") return route.fulfill({ json: { items: [
+                { id: 8, title: "Data analyst", company: "Prairie", appliedAt: "2026-12-13T10:00:00Z" },
+                { id: 9, title: "Platform engineer", company: "Tandem Labs", appliedAt: "2026-12-10T10:00:00Z" },
+            ] } });
+            return route.fulfill({ json: { items: [], count: 0 } });
+        });
+        await page.goto("/");
+        const main = page.getByRole("main");
+        if (admin) {
+            await expect(main.getByText("411+", { exact: true })).toBeVisible();
+            await expect(main.getByRole("link", { name: "View applicants for Product analyst" })).toHaveAttribute("href", "/admin/jobs/2/applicants");
+            await expect(main.getByText("Draft", { exact: true })).toHaveCount(0);
+            expect(requested.has("/jobs")).toBe(false);
+            await expect(main.locator(".delivery-fill").first()).toHaveCSS("animation-name", "delivery-appear");
+        } else {
+            await expect(main.getByRole("link", { name: /Data analyst/ })).toHaveAttribute("href", "/my-applications/8");
+            await expect(main.getByText("Closed")).toHaveCount(0);
+            await expect(main.getByRole("list").first().getByRole("link").first()).toContainText("Design intern");
+            expect(requested.has("/admin/jobs")).toBe(false);
+        }
+        for (const width of [1366, 390, 320, 800]) {
+            await page.setViewportSize({ width, height: 900 });
+            expect(await main.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
+        }
+        await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+        await page.reload();
+        await expect(page.locator("html")).toHaveClass(/dark/);
+        await expect(main.locator(".dashboard-metrics")).toHaveCSS("animation-name", "none");
+        await page.keyboard.press("Control+k");
+        await expect(page.getByRole("dialog", { name: "Go to page" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Go to page" }).press("Enter");
+        const dialog = page.getByRole("dialog", { name: "Go to page" });
+        await expect(dialog).toHaveCSS("animation-name", "none");
+        await expect(dialog.getByText("Manage jobs")).toHaveCount(admin ? 1 : 0);
+        await dialog.getByRole("textbox").fill("notifications");
+        await page.keyboard.press("Enter");
+        await expect(dialog).toBeHidden();
+        await expect(page).toHaveURL(/\/notifications$/);
+    });
+}
+
+test("a coordinator without job access never requests job data", async ({ page }) => {
+    const requests: string[] = [];
+    await page.route("**/api/v1/**", route => {
+        const path = new URL(route.request().url()).pathname;
+        requests.push(path);
+        return route.fulfill({ json: path.endsWith("/users/me")
+            ? { id: 18, role: "admin", firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
+                permissions: ["forms.manage"], verified: true } : { count: 0 } });
+    });
+    await page.goto("/");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("link", { name: "Manage forms" })).toBeVisible();
+    await expect(main.getByText("Delivery by post")).toHaveCount(0);
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Go to page" });
+    await expect(dialog.getByText("Manage forms")).toBeVisible();
+    await expect(dialog.getByText("Manage jobs")).toHaveCount(0);
+    expect(requests.filter(path => path.includes("/jobs"))).toEqual([]);
+});
+
+test("an unavailable overview offers a retry and keeps publisher and reviewer actions separate", async ({ page }) => {
+    let failed = true;
+    await page.route("**/api/v1/**", route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith("/users/me")) return route.fulfill({ json: { id: 19, role: "admin",
+            firstName: "Test", lastName: "Admin", email: "admin@example.invalid", permissions: ["jobs.publish"], verified: true } });
+        if (path.endsWith("/admin/jobs")) return route.fulfill(failed ? { status: 503, json: {} } : { json: { items: [
+            { id: 11, kind: "job", title: "Trainee", publishedAt: "2026-12-07T12:00:00Z", company: "Example", recipientCount: 32 },
+        ] } });
+        return route.fulfill({ json: { count: 0 } });
+    });
+    await page.goto("/");
+    const main = page.getByRole("main");
+    await expect(main.getByRole("alert")).toContainText("Couldn’t load");
+    await expect(main.getByText("Deliveries")).toHaveCount(0);
+    failed = false;
+    await main.getByRole("button", { name: "Retry" }).click();
+    await expect(main.getByText("32 students")).toBeVisible();
+    await expect(main.getByRole("link", { name: "Trainee" })).toHaveAttribute("href", "/admin/jobs/11");
+    await expect(main.getByRole("link", { name: /View applicants/ })).toHaveCount(0);
+});

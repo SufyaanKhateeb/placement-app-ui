@@ -29,7 +29,7 @@ function AccessWorkspace() {
 
     return (
         <section className="workspace-page">
-            <div className="workspace-page-heading"><h1>Roles and access</h1></div>
+            <header className="page-intro"><h1>Roles and access</h1><p>Review permissions and manage who can access each part of the workspace.</p></header>
             {catalog.isPending && <p role="status" className="text-sm text-muted-foreground">Loading access settings…</p>}
             {catalog.isError && <AccessError error={catalog.error} fallback="Could not load access settings." />}
             {catalog.isSuccess && (
@@ -78,7 +78,7 @@ function RoleSelect({ id, roles, value, onChange, disabled }: {
     );
 }
 
-const panel = "flex flex-col gap-4 rounded-lg border bg-card p-5 sm:p-6";
+const panel = "workspace-panel flex flex-col gap-4 p-5 sm:p-6";
 
 function RolesPanel({ catalog }: { catalog: Catalog }) {
     const [editor, setEditor] = useState<"new" | number | null>(null);
