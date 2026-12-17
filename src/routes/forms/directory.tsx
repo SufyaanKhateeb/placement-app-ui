@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronRight, FileText, LayoutGrid, List, Search, X } from "lucide-react";
+import { ChevronRight, FileText, LayoutGrid, List, Search, X, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -61,6 +61,7 @@ type DirectoryItem = {
     href: string;
     title: string;
     subtitle?: string;
+    icon?: LucideIcon;
     status?: ReactNode;
     version?: number;
     action?: string;
@@ -69,11 +70,11 @@ type DirectoryItem = {
 export function DirectoryItems({ items, view }: { items: DirectoryItem[]; view: DirectoryView }) {
     return (
         <ul className="directory-list" data-view={view}>
-            {items.map(item => (
+            {items.map(({ icon: Icon = FileText, ...item }) => (
                 <li key={item.href}>
                     <Link className="directory-link" to={item.href}>
                         <span className="directory-name">
-                            <span className="directory-icon"><FileText className="size-3.5" aria-hidden="true" /></span>
+                            <span className="directory-icon"><Icon className="size-3.5" aria-hidden="true" /></span>
                             <span className="min-w-0 break-words">
                                 <span className="block font-medium">{item.title}</span>
                                 {item.subtitle && <span className="block text-xs text-muted-foreground">{item.subtitle}</span>}

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ChevronRight, CircleCheck, Eye, FileText, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, CircleCheck, Eye, FileText, Pencil, Plus, Save, Send } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
@@ -13,8 +13,6 @@ import { adminFormsPath, getAdminForm, isDraftConflict, requestError } from "./a
 import type { AdminForm, FieldType, FormDefinition, FormField, FormSummary } from "./api";
 import { FormPreview } from "./form-preview";
 import { BuilderWorkspace } from "./builder-workspace";
-
-
 import { DirectoryItems, DirectoryNoResults, DirectoryToolbar } from "./directory";
 import { initialDirectoryControls } from "./directory-controls";
 
@@ -53,21 +51,24 @@ function AdminFormsList() {
         (controls.status === "all" || controls.status === status)) ?? [];
 
     return (
-        <section className="workspace-directory">
-            <header className="directory-heading">
-                <h1>Manage forms</h1>
+        <section className="workspace-page forms-directory">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 className="text-xl font-semibold tracking-tight">Manage forms</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">Create student forms and job applications, then publish a version when it’s ready.</p>
+                </div>
                 <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" variant="outline" disabled={create.isPending} onClick={() => create.mutate(true)}>
-                        <Plus data-icon="inline-start" aria-hidden="true" /> {create.isPending && create.variables ? "Creating…" : "New job application form"}
+                    <Button type="button" size="sm" variant="outline" className="gap-1.5 px-2 sm:px-3" disabled={create.isPending} onClick={() => create.mutate(true)}>
+                        <BriefcaseBusiness data-icon="inline-start" aria-hidden />{create.isPending && create.variables ? "Creating…" : "New job application form"}
                     </Button>
-                    <Button type="button" size="sm" disabled={create.isPending} onClick={() => create.mutate(false)}>
+                    <Button type="button" size="sm" className="gap-1.5 px-2 sm:px-3" disabled={create.isPending} onClick={() => create.mutate(false)}>
                         <Plus data-icon="inline-start" aria-hidden="true" /> {create.isPending && !create.variables ? "Creating…" : "New form"}
                     </Button>
                 </div>
             </header>
             <DirectoryToolbar controls={controls} onChange={setControls} options={publicationStatuses} searchLabel="Search forms"
                 count={forms.data ? items.length + (items.length === 1 ? " form" : " forms") : undefined} />
-            <div className="directory-content">
+            <div className="grid min-w-0 gap-4">
                 {forms.isPending && <p role="status" className="text-sm text-muted-foreground">Loading forms…</p>}
                 {forms.isError && <Alert variant="destructive"><AlertDescription>Could not load forms.</AlertDescription></Alert>}
                 {create.isError && <Alert variant="destructive"><AlertDescription>{requestError(create.error, "Could not create form.")}</AlertDescription></Alert>}
@@ -83,14 +84,20 @@ function AdminFormsList() {
                 {!!forms.data?.length && items.length === 0 && (
                     <DirectoryNoResults onReset={() => setControls({ ...controls, query: "", status: "all" })} />
                 )}
-                {items.length > 0 && <DirectoryItems view={controls.view} items={items.map(({ form, status }) => ({
-                    href: adminFormsPath + "/" + form.id,
-                    title: form.title,
-                    status: <span className="submission-status">{status !== "draft" && <CircleCheck className="size-3.5 text-primary" aria-hidden="true" />}
-                        {publicationStatuses.find(option => option.value === status)?.label}{form.jobApplication && " · Job application"}</span>,
-                    version: form.publishedVersion || undefined,
-                    action: form.hasDraft ? "Edit" : "View",
-                }))} />}
+                {items.length > 0 && <div key={controls.view + controls.status} className="workspace-view-enter min-w-0">
+                    <DirectoryItems view={controls.view} items={items.map(({ form, status }) => ({
+                        href: adminFormsPath + "/" + form.id,
+                        title: form.title || "Untitled form",
+                        subtitle: form.jobApplication ? "Job application" : "Student form",
+                        icon: form.jobApplication ? BriefcaseBusiness : FileText,
+                        status: <Badge variant="outline" className={status === "draft" ? "gap-1.5 text-muted-foreground" : "gap-1.5 text-success"}>
+                            {status === "draft" ? <span className="size-1.5 rounded-full bg-current" /> : <CircleCheck className="size-3.5" aria-hidden />}
+                            {publicationStatuses.find(option => option.value === status)?.label}
+                        </Badge>,
+                        version: form.publishedVersion || undefined,
+                        action: form.hasDraft ? "Edit" : "View",
+                    }))} />
+                </div>}
             </div>
         </section>
     );
@@ -194,20 +201,18 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
     const latestDefinition = latest?.draft ?? latest?.published;
     const showingPreview = previewing || !draft;
     return (
-        <section className="form-editor-page">
-            <nav className="detail-breadcrumb" aria-label="Breadcrumb">
-                <Link to={adminFormsPath}>Manage forms</Link>
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-                <span aria-current="page">{draft ? "Form editor" : "Published form"}</span>
-            </nav>
-            <header className="workspace-page-heading form-editor-heading">
-                <div className="min-w-0">
-                    <h1 className="break-words">{current?.title || "Untitled form"}</h1>
+        <section className="workspace-page form-editor-page">
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0 flex-auto">
+                    <Link className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" to={adminFormsPath}>
+                        <ArrowLeft className="size-3.5" aria-hidden />Manage forms
+                    </Link>
+                    <h1 className="break-words text-xl font-semibold tracking-tight">{current?.title || "Untitled form"}</h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {saved.jobApplication && <Badge variant="secondary">Job application form</Badge>}
-                        {draft && <Badge variant="secondary">Draft</Badge>}
+                        {draft && <Badge variant="outline">Draft</Badge>}
                         {saved.publishedVersion > 0 && (
-                            <span className="inline-flex items-center gap-1 rounded-md border px-2 py-1 font-medium">
+                            <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium text-success">
                                 <CircleCheck className="h-3 w-3" /> Live v{saved.publishedVersion}
                             </span>
                         )}
@@ -217,36 +222,38 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                 <div className="flex flex-wrap items-center gap-2">
                     {draft ? (
                         <>
-                            <Button size="sm" variant="ghost" onClick={() => setPreviewing(!previewing)} aria-pressed={previewing}>
-                                {previewing ? <Pencil className="mr-2 h-4 w-4" /> : <Eye className="mr-2 h-4 w-4" />}
+                            <Button size="sm" className="gap-1.5 px-2 aria-pressed:bg-muted sm:px-3" variant="ghost" onClick={() => setPreviewing(!previewing)} aria-pressed={previewing}>
+                                {previewing ? <Pencil className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
                                 {previewing ? "Back to editor" : "Preview"}
                             </Button>
-                            <Button size="sm" variant="outline" disabled={!dirty || change.isPending || conflict}
+                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" variant="outline" disabled={!dirty || change.isPending || conflict}
                                 onClick={() => change.mutate("save")}>
+                                <Save className="hidden size-4 sm:block" aria-hidden />
                                 {change.isPending && change.variables === "save" ? "Saving…" : "Save draft"}
                             </Button>
-                            <Button size="sm" disabled={dirty || !draft.fields.length || change.isPending || conflict}
+                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" disabled={dirty || !draft.fields.length || change.isPending || conflict}
                                 onClick={() => change.mutate("publish")}>
+                                <Send aria-hidden className="hidden size-4 sm:block" />
                                 {change.isPending && change.variables === "publish" ? "Publishing…" : "Publish"}
                             </Button>
                         </>
                     ) : (
-                        <Button size="sm" disabled={change.isPending || conflict} onClick={() => change.mutate("edit")}>
-                            <Pencil className="mr-2 h-4 w-4" /> Edit published form
+                        <Button size="sm" className="gap-2" disabled={change.isPending || conflict} onClick={() => change.mutate("edit")}>
+                            <Pencil className="size-4" aria-hidden /> Edit published form
                         </Button>
                     )}
                 </div>
             </header>
             {notice && (
-                <p role="status" className="mx-5 my-3 flex items-center gap-2 text-sm sm:mx-8">
+                <p role="status" className="workspace-view-enter flex items-center gap-2 text-sm text-success">
                     <CircleCheck className="h-4 w-4 text-muted-foreground" /> {notice}
                 </p>
             )}
             {change.isError && !conflict && (
-                <Alert variant="destructive" className="mx-5 my-3 w-auto sm:mx-8"><AlertDescription>{requestError(change.error, "Could not update the form.")}</AlertDescription></Alert>
+                <Alert variant="destructive" className="w-auto"><AlertDescription>{requestError(change.error, "Could not update the form.")}</AlertDescription></Alert>
             )}
             {conflict && (
-                <Alert variant="destructive" className="mx-5 my-3 w-auto sm:mx-8">
+                <Alert variant="destructive" className="w-auto">
                     <AlertTitle>Another admin changed this form</AlertTitle>
                     <AlertDescription className="space-y-3">
                         <p>Your unsaved edits are still in the editor. Review the latest draft before replacing them.</p>
@@ -273,7 +280,7 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                 </Alert>
             )}
             {showingPreview && current && (
-                <div className="workspace-view-enter mx-auto my-6 flex w-full max-w-2xl flex-col gap-4 px-5 py-3 sm:px-8">
+                <div key="preview" className="workspace-view-enter mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
                     <div className="flex items-center gap-2 border-b pb-3 text-xs font-medium text-muted-foreground">
                         <Eye className="h-4 w-4" /> {draft ? "Preview · Answers aren’t saved" : "Published form"}
                     </div>
@@ -281,7 +288,7 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                 </div>
             )}
             {!showingPreview && draft && (
-                <div className="workspace-view-enter form-editor-workspace">
+                <div key="editor" className="workspace-view-enter min-w-0">
                     <BuilderWorkspace draft={draft} formID={saved.id} jobApplication={saved.jobApplication} selectedID={selectedID} disabled={change.isPending}
                         onSelect={setSelectedID}
                         onDetails={details => { setDraft({ ...draft, ...details }); setNotice(""); }}

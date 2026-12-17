@@ -266,7 +266,7 @@
     @apply truncate font-medium text-foreground;
 }
 
-.submission-detail, .form-editor-page {
+.submission-detail {
     @apply flex flex-1 flex-col;
 }
 
@@ -278,12 +278,8 @@
     @apply rounded-md border bg-muted/50 px-2.5 py-1.5;
 }
 
-.submission-body, .builder-layout {
+.submission-body {
     @apply grid flex-1 content-start;
-}
-
-.form-editor-workspace {
-    @apply flex flex-1 flex-col;
 }
 
 .submission-answers {
@@ -298,32 +294,102 @@
     @apply flex min-w-0 flex-col gap-4 border-t bg-muted/40 px-5 py-5 sm:px-6;
 }
 
-.form-editor-heading {
-    @apply items-end px-5 py-4 sm:px-8;
+.forms-directory .directory-toolbar {
+    @apply mt-0 min-h-0 border-none pb-0;
 }
 
-.form-editor-heading h1 {
-    @apply text-2xl;
+.forms-directory .directory-search {
+    @apply sm:w-72;
+}
+
+.forms-directory .directory-toolbar :is(input, [role="combobox"]) {
+    @apply h-9;
+}
+
+.forms-directory .directory-switcher {
+    @apply rounded-lg bg-muted;
+}
+
+.forms-directory .directory-switcher button[aria-pressed="true"] {
+    @apply bg-background text-foreground shadow-sm;
+}
+
+.forms-directory .directory-list[data-view="list"] {
+    @apply overflow-hidden rounded-xl shadow-sm;
+}
+
+.forms-directory .directory-list[data-view="list"] .directory-link {
+    @apply gap-x-3 gap-y-2 px-4 py-3.5;
+}
+
+.forms-directory .directory-list[data-view="blocks"] .directory-link {
+    @apply min-h-36 gap-y-6 rounded-xl p-4 shadow-sm;
+}
+
+.forms-directory .directory-name {
+    @apply gap-3;
+}
+
+.forms-directory .directory-icon {
+    @apply size-9 rounded-lg border bg-background text-muted-foreground;
+}
+
+.forms-directory .directory-icon svg {
+    @apply size-4;
+}
+
+.forms-directory .directory-action svg {
+    @apply motion-safe:transition-transform;
+}
+
+.forms-directory .directory-link:hover .directory-action svg {
+    @apply motion-safe:translate-x-0.5;
+}
+
+@media (max-width: 639px) {
+    .forms-directory .directory-list[data-view="list"] .directory-status {
+        @apply pl-12;
+    }
+}
+
+.builder-layout {
+    @apply grid min-w-0 items-start gap-5;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.builder-outline, .builder-settings {
+    @apply min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm;
+}
+
+.builder-outline {
+    @apply flex max-h-[42dvh] flex-col;
 }
 
 .builder-heading {
-    @apply flex min-h-14 flex-wrap items-center justify-between gap-2 border-b px-5 py-2 sm:px-8;
+    @apply flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-3;
 }
 
 .builder-field-row {
-    @apply flex min-h-11 w-full items-center gap-3 rounded-md border-l-2 border-transparent px-2.5 py-1.5 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-safe:transition-colors;
 }
 
 .builder-field-row[aria-pressed="true"] {
-    @apply border-l-primary bg-accent text-accent-foreground;
+    background: color-mix(in oklab, var(--link) 14%, var(--card));
 }
 
-.builder-settings {
-    @apply min-w-0 border-t bg-muted/40;
+.builder-field-row[aria-pressed="true"] svg {
+    @apply text-link;
 }
 
-.builder-settings .builder-heading {
-    @apply sm:px-6;
+@media (min-width: 960px) {
+    .builder-layout {
+        grid-template-columns: minmax(18rem, 36%) minmax(0, 1fr);
+    }
+
+    .builder-outline {
+        @apply sticky top-4;
+        max-height: calc(100dvh - 3rem);
+    }
 }
 
 @media (min-width: 640px) {
@@ -345,12 +411,12 @@
 }
 
 @media (min-width: 1024px) {
-    .submission-body, .builder-layout {
+    .submission-body {
         align-content: stretch;
         grid-template-columns: minmax(0, 1fr) clamp(19rem, 30vw, 24rem);
     }
 
-    .submission-review, .builder-settings {
+    .submission-review {
         @apply border-l border-t-0;
     }
 }
@@ -382,6 +448,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .forms-directory .directory-link, .forms-directory button, .form-editor-page button {
+        transition: none;
+    }
+
     .workspace-view-enter {
         animation: none;
     }
