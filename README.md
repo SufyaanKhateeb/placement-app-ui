@@ -1,5 +1,7 @@
 # Placement App UI
 
+See the [homepage copy and placement metric definitions](docs/homepage/README.md).
+
 ## Run locally
 
 Start the Go API with its local PostgreSQL database using the [API setup instructions](https://github.com/SufyaanKhateeb/placement-app-api#run-locally-with-a-separate-database). Then run:
