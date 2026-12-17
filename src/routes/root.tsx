@@ -1,5 +1,7 @@
-import { ArrowRight, BriefcaseBusiness, ClipboardList, GraduationCap, Inbox, Users, Bell, ChartNoAxesColumn } from "lucide-react";
-import { Link } from "react-router-dom";
+import { homeEntry, isCoordinatorPreview } from "@/auth/sign-in-destination";
+import { ApplicationUpdates } from "./jobs/job-list";
+import { ArrowRight, BriefcaseBusiness, ClipboardList, GraduationCap, Inbox, Users, Bell, ChartNoAxesColumn, CalendarDays, CodeXml, FileText } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/auth/auth-store";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
@@ -8,15 +10,44 @@ import { audiencesPath, manageJobsPath, myApplicationsPath, studentJobsPath } fr
 import { notificationsPath } from "./notifications/api";
 import "./welcome.css";
 
+const exampleRole = "Software engineering internship";
+
+function OpeningExample() {
+    const details = [
+        { icon: GraduationCap, title: "Eligibility", value: "Final-year engineering students" },
+        { icon: CalendarDays, title: "Apply by", value: "15 March, 5 pm IST" },
+        { icon: FileText, title: "Application", value: "Answer two questions about a project you built." },
+    ];
+    return <article className="home-example" aria-label="Example opening">
+        <div className="flex items-center justify-between gap-2 text-sm font-medium">
+            <span className="flex items-center gap-2"><BriefcaseBusiness className="size-4 text-link" aria-hidden />Job opening</span>
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Example data</span>
+        </div>
+        <div className="my-6 flex items-start gap-3 border-y py-6">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-link/10 text-link"><CodeXml aria-hidden /></span>
+            <div>
+                <h2 className="text-xl font-semibold leading-tight tracking-tight">{exampleRole}</h2>
+                <p className="mt-2 text-sm text-muted-foreground">Bengaluru · Hybrid · 6 months</p>
+            </div>
+        </div>
+        <dl className="grid gap-5">
+            {details.map(({ icon: Icon, title, value }) => <div key={title} className="grid grid-cols-[1.25rem_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt className="col-span-2 flex items-center gap-3 font-medium"><Icon aria-hidden className="size-5 text-link" />{title}</dt>
+                <dd className="col-start-2 leading-5 text-muted-foreground">{value}</dd>
+            </div>)}
+        </dl>
+    </article>;
+}
+
 function ActivityExample() {
     const recipients = 120;
     const applied = 48;
-    return <figure className="activity-example rounded-2xl border bg-card p-5 text-card-foreground shadow-sm sm:p-7">
+    return <figure className="home-example">
         <figcaption className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
             <span className="flex items-center gap-2"><ChartNoAxesColumn className="size-4 text-link" aria-hidden />Application activity</span>
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Example data</span>
         </figcaption>
-        <p className="mt-6 border-t pt-5 text-sm font-medium">Software engineering internship</p>
+        <p className="mt-6 border-t pt-5 text-sm font-medium">{exampleRole}</p>
         <p className="mt-2 flex flex-wrap items-baseline gap-2 text-sm text-muted-foreground">
             <strong className="text-5xl font-semibold tracking-tight text-foreground">{100 * applied / recipients}%</strong> of recipients applied
         </p>
@@ -32,7 +63,7 @@ function ActivityExample() {
     </figure>;
 }
 
-function WorkspaceHome({ admin, access }: { admin: boolean; access: string[] }) {
+function WorkspaceHome({ userId, admin, access }: { userId: number; admin: boolean; access: string[] }) {
     const can = (permission: string) => access.includes(permission);
     const publish = can(permissions.publishJobs);
     const review = can(permissions.viewApplicants);
@@ -49,6 +80,7 @@ function WorkspaceHome({ admin, access }: { admin: boolean; access: string[] }) 
     ];
     return <section className="workspace-page">
         <div className="workspace-page-heading"><h1>{admin ? "Placement coordination" : "My campus placements"}</h1></div>
+        {!admin && <ApplicationUpdates userId={userId} />}
         <div className="grid gap-4 lg:grid-cols-2">
             {actions.filter(action => action.show).map(({ to, icon: Icon, title, detail }) =>
                 <Link key={to} to={to} className="group flex items-start gap-4 rounded-xl border bg-card p-5 transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
@@ -63,34 +95,71 @@ function WorkspaceHome({ admin, access }: { admin: boolean; access: string[] }) 
 export default function Root() {
     const { data: user, isPending } = useGetUserQuery({ queryKey: ["getUser"] });
     const signingIn = useAuthStore(store => store.isAuthenticated);
-    if (user) return <WorkspaceHome admin={user.role === "admin"} access={user.permissions} />;
+    if (user) return <WorkspaceHome userId={user.id} admin={user.role === "admin"} access={user.permissions} />;
     if (isPending || signingIn) return <p className="m-auto text-sm text-muted-foreground" role="status">Loading your workspace…</p>;
 
+    return <PublicHome />;
+}
+
+function PublicHome() {
+    const { search } = useLocation();
+    const coordinator = isCoordinatorPreview(search);
+    const navigate = useNavigate();
+    function selectView(admin: boolean) {
+        const params = new URLSearchParams(search);
+        if (admin) params.set("view", "coordinator");
+        else params.delete("view");
+        navigate({ search: params.toString() }, { replace: true });
+    }
+    const steps = coordinator ? [
+        ["Choose your audience", "Preview the students who match your criteria before publishing."],
+        ["Check delivery", "See how many students received each opening in Manage jobs."],
+        ["Review applicants", "Check who applied and decide whether a reminder would help."],
+    ] : [
+        ["Explore jobs", "See the roles your college shared with you and check the requirements."],
+        ["Apply before the deadline", "Follow the instructions for each role and look for a dated confirmation."],
+        ["Check for updates", "Open My Applications to review your answers or respond to new questions."],
+    ];
+
     return <section className="welcome mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-        <div className="welcome-hero grid items-center gap-10 py-12 lg:grid-cols-[1.18fr_1fr] lg:gap-14 lg:py-20">
+        <div className="welcome-hero grid items-center gap-10 py-10 lg:grid-cols-[1.18fr_1fr] lg:gap-14 lg:py-16">
             <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-link">Campus placements</p>
-                <h1 className="my-6 font-semibold">Who’s hiring?<br /><span className="text-link">Who’s applying?</span></h1>
-                <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">Find jobs and internships through your college and track your applications. Placement coordinators can share each opening with eligible students and see who applies.</p>
-                <div className="mt-8 flex flex-wrap gap-3 max-sm:flex-col">
-                    <Button size="lg" className="gap-2" asChild><Link to="/login">Student sign-in <ArrowRight data-icon="inline-end" aria-hidden /></Link></Button>
-                    <Button size="lg" variant="outline" asChild><Link to="/admin/login">Coordinator sign-in</Link></Button>
+                <div role="group" aria-label="Explore campus placements" className="inline-flex gap-1 rounded-xl border bg-muted p-1">
+                    <button className="home-role" aria-pressed={!coordinator} onClick={() => selectView(false)}>
+                        <GraduationCap aria-hidden className="size-4" />Students
+                    </button>
+                    <button className="home-role" aria-pressed={coordinator} onClick={() => selectView(true)}>
+                        <Users aria-hidden className="size-4" />Coordinators
+                    </button>
                 </div>
-                <p className="mt-4 text-sm text-muted-foreground">New student? <Link className="font-medium text-link hover:underline" to="/register">Create an account</Link></p>
+                <div key={String(coordinator)} className="workspace-view-enter">
+                    <h1 className="my-6 font-semibold" aria-live="polite">{coordinator
+                        ? <>Reach students.<br /><span className="text-link">Track interest.</span></>
+                        : <>Find a role<br /><span className="text-link">that fits you.</span></>}</h1>
+                    <p className="max-w-lg text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">{coordinator
+                        ? "Share openings with eligible students. See how many received each post and who applied before the deadline."
+                        : "Explore jobs and internships shared by your college. Check eligibility, apply and keep track of every application."}</p>
+                    <div className="mt-7 flex flex-wrap gap-3 max-sm:flex-col">
+                        <Button size="lg" className="gap-2" asChild>
+                            <Link to={coordinator ? homeEntry.admin : homeEntry.student}>
+                                {coordinator ? "Coordinator sign-in" : "Student sign-in"} <ArrowRight data-icon="inline-end" aria-hidden />
+                            </Link>
+                        </Button>
+                        {!coordinator && <Button size="lg" variant="outline" asChild><Link to={homeEntry.register}>Create an account</Link></Button>}
+                    </div>
+                </div>
             </div>
-            <ActivityExample />
+            <div key={coordinator ? "activity" : "opening"} className="home-preview workspace-view-enter">
+                {coordinator ? <ActivityExample /> : <OpeningExample />}
+            </div>
         </div>
-        <div className="grid gap-8 border-t py-10 md:grid-cols-2 lg:gap-20">
-            <section>
-                <p className="flex items-center gap-2 text-sm font-medium text-link"><GraduationCap aria-hidden className="size-5" />For students</p>
-                <h2 className="mb-2 mt-4 text-2xl font-semibold tracking-tight">Find a role that fits</h2>
-                <p className="max-w-lg leading-7 text-muted-foreground">Check the requirements and deadline before you apply. Open My Applications to review what you submitted and see whether you need to update an answer.</p>
-            </section>
-            <section>
-                <p className="flex items-center gap-2 text-sm font-medium text-link"><Users aria-hidden className="size-5" />For placement coordinators</p>
-                <h2 className="mb-2 mt-4 text-2xl font-semibold tracking-tight">Track participation by opening</h2>
-                <p className="max-w-lg leading-7 text-muted-foreground">Choose a group, such as final-year engineering students. Compare the number of students who received the opening with the number who applied. Use that gap to decide when to send a reminder.</p>
-            </section>
-        </div>
+        <ol key={coordinator ? "publish" : "apply"} className="workspace-view-enter grid gap-7 border-t py-9 md:grid-cols-3 lg:gap-14">
+            {steps.map(([title, detail], index) => <li key={title}>
+                <h2 className="flex items-center gap-3 font-semibold tracking-tight">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-link/10 text-sm text-link">{index + 1}</span>{title}
+                </h2>
+                <p className="mt-2 pl-10 text-sm leading-6 text-muted-foreground">{detail}</p>
+            </li>)}
+        </ol>
     </section>;
 }

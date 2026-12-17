@@ -44,10 +44,10 @@ function GoogleSignIn({ admin }: { admin: boolean }) {
 export function LoginPage({ admin = false }: { admin?: boolean }) {
     const location = useLocation();
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
-    if (admin && user?.role === "admin") return <Navigate to="/admin" replace />;
-
     const params = new URLSearchParams(location.search);
-    const from = admin ? "/admin" : userSignInDestination(location.search);
+    const adminDestination = params.get("from") === "/" ? "/" : "/admin";
+    if (admin && user?.role === "admin") return <Navigate to={adminDestination} replace />;
+    const from = admin ? adminDestination : userSignInDestination(location.search);
     const registerSearch = new URLSearchParams({ from }).toString();
     const providerError = params.get("error");
     const googleError = providerError === "google_invitation_required"
@@ -68,7 +68,7 @@ export function LoginPage({ admin = false }: { admin?: boolean }) {
                 <div className="flex flex-col gap-2">
                     <h1 id="sign-in-heading" className="text-2xl font-semibold tracking-tight">{admin ? "Admin sign-in" : "User sign-in"}</h1>
                     <p className="text-sm text-muted-foreground">
-                        {admin ? "Manage placement forms and review submissions." : "Find placement forms and track your submissions."}
+                        {admin ? "Manage opportunities, forms and student submissions." : "Explore openings, track applications and complete forms."}
                     </p>
                 </div>
                 <nav aria-label="Sign-in type" className="sign-in-modes">

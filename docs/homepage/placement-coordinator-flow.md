@@ -6,7 +6,7 @@ The public homepage illustrates response to one opening. That helps explain outr
 
 ## Current journey
 
-Choose **Coordinator sign-in** at `/admin/login`. Email sign-in opens **Admin account** at `/admin`. Use the navigation or Home shortcuts to reach the work permitted by the account.
+Choose **Coordinators → Coordinator sign-in** on the homepage to return to Home after email sign-in. Direct email sign-in at `/admin/login` opens **Admin account** at `/admin`. Use the navigation or Home shortcuts to reach the work permitted by the account.
 
 | Responsibility | Starting point | Access |
 | --- | --- | --- |

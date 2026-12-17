@@ -38,7 +38,7 @@ test("mobile navigation opens by keyboard and restores focus on Escape", async (
 
     await trigger.click();
     await navigation.getByRole("link", { name: "Sign in", exact: true }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL("/login?from=%2F");
     await expect(navigation).toBeHidden();
 });
 

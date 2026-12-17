@@ -4,9 +4,25 @@
     line-height: 1.08;
 }
 
-.activity-example {
+.home-preview {
     width: min(100%, 32rem);
     min-width: 0;
+}
+
+.home-example {
+    @apply rounded-2xl border bg-card p-5 text-card-foreground shadow-sm sm:p-7;
+}
+
+.home-role {
+    @apply flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-ring sm:px-4;
+}
+
+.home-role[aria-pressed="true"] {
+    @apply bg-background text-foreground shadow-sm;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-role { transition: color 120ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out; }
 }
 
 .activity-dots {
@@ -22,5 +38,5 @@
 
 @media (min-width: 1024px) {
     .welcome h1 { font-size: min(5.4vw, 4.625rem); }
-    .activity-example { justify-self: end; }
+    .home-preview { justify-self: end; }
 }

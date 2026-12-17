@@ -9,47 +9,25 @@ Both distinguish current behavior from proposed changes.
 
 Students arrive looking for open roles and the next step on an application. Placement coordinators need to know who received each opening, who applied and where a reminder might help. Give each audience a direct way in.
 
-## Editorial direction
+## Student view
 
-The previous page led with “Your campus. Your next chapter.” and explained form verification. A jobs-only headline would be clearer for students but leave out the coordinator’s work. Pair the two questions below and answer them with a student action and a concrete measure of participation.
+**Find a role that fits you.**
 
-## Public homepage
+Explore jobs and internships shared by your college. Check eligibility, apply and keep track of every application.
 
-**Campus placements**
+Show an example software engineering internship with location, work arrangement, duration, eligibility, deadline and application instructions. Students can sign in or create an account. Explain how to explore jobs, apply before the deadline and check for updates.
 
-# Who’s hiring? Who’s applying?
+## Coordinator view
 
-Find jobs and internships through your college and track your applications. Placement coordinators can share each opening with eligible students and see who applies.
+**Reach students. Track interest.**
 
-Student sign-in (`/login`) · Coordinator sign-in (`/admin/login`)
+Share openings with eligible students. See how many received each post and who applied before the deadline.
 
-New student? Create an account (`/register`)
-
-### Application activity
-
-**Example data** · Software engineering internship
-
-**40%** of recipients applied
-
-48 applied · 72 haven’t applied
-
-Each dot represents one of the 120 students who received the opening.
-
-### For students
-
-**Find a role that fits**
-
-Check the requirements and deadline before you apply. Open My Applications to review what you submitted and see whether you need to update an answer.
-
-### For placement coordinators
-
-**Track participation by opening**
-
-Choose a group, such as final-year engineering students. Compare the number of students who received the opening with the number who applied. Use that gap to decide when to send a reminder.
+Use the same internship to illustrate how to choose an audience, check delivery and review applicants. Label the chart as example data. The coordinator view can be shared at `/?view=coordinator`. This choice affects only public content and sign-in links. Account permissions determine workspace access.
 
 ## Signed-in homepage
 
-Replace the public introduction and sample figures with links to the person’s work. Students get **Browse jobs** and **My Applications**. Coordinators get **Manage jobs**, **Audiences**, **Manage forms** or **Submissions** according to access. Keep notifications available to everyone.
+Homepage email sign-in links request a return to `/`. Direct sign-in links and specific form invitations retain their own destinations. Students see pending application updates above **Browse jobs** and **My Applications**. Coordinator shortcuts depend on permission to publish, review or manage forms. Sample data stays on the public page.
 
 ## Metric definitions and limits
 

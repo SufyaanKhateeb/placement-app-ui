@@ -237,7 +237,7 @@ export function StudentJobPage() {
     );
 }
 
-function ApplicationUpdates({ userId }: { userId: number }) {
+export function ApplicationUpdates({ userId }: { userId: number }) {
     const updates = useInfiniteQuery({
         queryKey: applicationUpdatesKey(userId),
         queryFn: ({ pageParam, signal }) => listJobs<PendingApplicationUpdate>(applicationUpdatesPath, pageParam, signal),
