@@ -1,3 +1,4 @@
+import { homeEntry, isCoordinatorPreview } from "@/auth/sign-in-destination";
 import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen, Users, Bell, BriefcaseBusiness, ClipboardList, FileText, House, Inbox, KeyRound, RefreshCw, Shield, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -20,7 +21,11 @@ type Destination = { to: string; label: string; end?: boolean; icon: LucideIcon;
 
 export default function Header() {
     const { data: user, isPending } = useGetUserQuery({ queryKey: ["getUser"] });
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
+    const home = pathname === "/";
+    const coordinator = home && isCoordinatorPreview(search);
+    const signInPath = home ? homeEntry.student : "/login";
+    const adminPath = home ? homeEntry.admin : "/admin/login";
     const hasSignInPanel = /^\/(?:admin\/)?login\/?$/.test(pathname);
     const signingIn = useAuthStore(store => store.isAuthenticated);
     const unread = useUnreadNotifications();
@@ -53,9 +58,9 @@ export default function Header() {
     ];
     const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
     const guestLinks = !isPending && !signingIn && !user ? [
-        { to: "/login", label: "Sign in" },
-        { to: "/register", label: "Create account" },
-        { to: "/admin/login", label: "Admin sign-in" },
+        { to: signInPath, label: coordinator ? "Student sign-in" : "Sign in" },
+        { to: home ? homeEntry.register : "/register", label: "Create account" },
+        { to: adminPath, label: home ? "Coordinator sign-in" : "Admin sign-in" },
     ] : [];
 
     return (
@@ -71,7 +76,7 @@ export default function Header() {
                     <div className="ml-auto flex shrink-0 items-center gap-1">
                         {!hasSignInPanel && guestLinks.length > 0 && (
                             <Button size="sm" variant="ghost" asChild className="hidden md:inline-flex">
-                                <NavLink to="/login">Sign in</NavLink>
+                                <NavLink to={coordinator ? adminPath : signInPath}>Sign in</NavLink>
                             </Button>
                         )}
                         {user && <Button variant="ghost" size="icon" asChild className="w-auto min-w-10 gap-1.5 px-2 aria-[current=page]:bg-accent">

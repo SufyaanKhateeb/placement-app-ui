@@ -2,13 +2,13 @@
 
 **Student goal** — “Show me the opportunities my college has shared with me, what I need to do before the deadline and whether my application went through.”
 
-The current public page gives students a clear sign-in button. Its largest example shows how many peers applied. That figure cannot tell a student whether they qualify, how long they have or whether they need to act. The signed-in **Browse jobs** and **My Applications** shortcuts are more useful, but the default email sign-in path skips them.
+The public homepage opens with an example internship. Students can check what details to look for before signing in. Home shows pending application updates above the Jobs and My Applications shortcuts.
 
 ## Current journey
 
 | Moment | What the student does | What confirms progress |
 | --- | --- | --- |
-| First visit | Choose **Create an account** at `/register` and complete email verification, or use **Student sign-in** at `/login`. | A standard email flow defaults to `/forms`. A supported return link can change the destination. |
+| First visit | Choose **Create an account** at `/register` and complete email verification, or use **Student sign-in** at `/login`. | Homepage email entry returns to Home. Direct email sign-in defaults to `/forms`. A supported return link can change the destination. |
 | Find an opening | Choose **Jobs** in navigation, or **Home → Browse jobs** at `/jobs`. Open a role at `/jobs/:id`. | The posting identifies the employer and role. Check requirements, location, instructions and any deadline. An announcement alone has no application step. |
 | Decide whether to apply | Look for **Apply**, an eligibility explanation, **Closed** or **Applied**. | Receiving a posting does not guarantee eligibility. If already applied, check the receipt before taking further action. |
 | Apply directly | If there is no attached form, choose **Apply**. | This action records the application immediately. Look for **Applied** and the recorded time. |
