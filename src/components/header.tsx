@@ -86,19 +86,19 @@ export default function Header() {
                 </div>
             </header>
             {user && (
-                <aside className={cn("workspace-rail hidden min-h-0 flex-col md:flex", collapsed ? "w-[3.75rem]" : "w-48")}>
-                    <div className={cn("mb-5 flex shrink-0 items-center justify-between", collapsed ? "flex-col gap-3" : "pl-1")}>
-                        <MainNav sidebar collapsed={collapsed} />
-                        <Button size="icon" variant="ghost" className="size-8 shrink-0 text-muted-foreground"
+                <aside data-collapsed={collapsed} className="workspace-rail hidden min-h-0 flex-col md:flex">
+                    <div className="rail-header relative mb-5 shrink-0">
+                        <MainNav sidebar />
+                        <Button size="icon" variant="ghost" className="rail-toggle absolute bottom-0 size-8 text-muted-foreground"
                             title={toggleLabel} aria-label={toggleLabel} aria-expanded={!collapsed} aria-controls="sidebar-links"
                             onClick={() => setCollapsed(!collapsed)}>
                             {collapsed ? <PanelLeftOpen aria-hidden className="size-4" /> : <PanelLeftClose aria-hidden className="size-4" />}
                         </Button>
                     </div>
                     <WorkspaceNav groups={groups} collapsed={collapsed} />
-                    <div className={cn("mt-3 flex items-center gap-1 border-t pt-2", collapsed && "flex-col")}>
-                        <ProfileButton expanded={!collapsed} />
-                        <ModeToggle />
+                    <div className="rail-footer relative mt-3 flex shrink-0 border-t pt-2">
+                        <ProfileButton expanded />
+                        <div className="rail-theme absolute bottom-0"><ModeToggle /></div>
                     </div>
                 </aside>
             )}
@@ -128,15 +128,15 @@ function WorkspaceNav({ groups, mobile = false, collapsed = false }: {
         className="min-h-0 flex-1 space-y-5 overflow-y-auto px-0.5 py-1">
         {groups.filter(group => group.links.length).map(group => (
             <div key={group.title} role="group" aria-label={group.title}>
-                {!collapsed && <p className="mb-1.5 px-2 text-xs font-medium text-muted-foreground">{group.title}</p>}
+                <p className="mb-1.5 truncate px-2 text-xs font-medium text-muted-foreground">{group.title}</p>
                 <div className="grid gap-0.5">
                     {group.links.map(({ to, label, end, icon: Icon, unread }) => {
                         const name = unread === undefined ? label : notificationLabel(unread);
                         const link = <NavLink key={to} to={to} end={end} title={collapsed ? name : undefined} aria-label={name}
                             className={cn("workspace-nav-link relative flex min-w-0 items-center gap-2.5 rounded-md text-sm transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                                collapsed ? "justify-center" : "px-2", mobile ? "h-11" : "h-9")}>
+                                mobile ? "h-11 px-2" : "h-9 px-2")}>
                             <Icon className="size-4 shrink-0" aria-hidden />
-                            {!collapsed && <span className="truncate">{label}</span>}
+                            <span className="truncate">{label}</span>
                             {unread !== undefined && <Unread count={unread} collapsed={collapsed} />}
                         </NavLink>;
                         return mobile ? <SheetClose key={to} asChild>{link}</SheetClose> : link;

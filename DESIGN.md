@@ -38,4 +38,4 @@ The app uses Tailwind 3.4. `theme.extend.colors` in `tailwind.config.js` exposes
 
 ## Motion
 
-Use a 120ms ease-out opacity change from 85% to full opacity for route content and the editor/preview switch. The duration and curve are Placement App choices. The rail and app chrome stay still. Cancel an interrupted route transition and skip the entrance when reduced motion is requested.
+Use a 120ms ease-out opacity change from 85% to full opacity for route content and the editor/preview switch. The duration and curve are Placement App choices. Keep the rail still during route changes. When explicitly toggled, transition its width and controls together over 200ms linear and skip the transition for reduced motion. Cancel an interrupted route transition and skip the entrance when reduced motion is requested.
