@@ -101,3 +101,48 @@ test("admins can switch layouts and search beyond the first page of submissions"
     await expect(page.locator('[data-view="blocks"]').getByRole("link", { name: /Workshop.*Earlier Student/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Latest Student/ })).toHaveCount(0);
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    test(`admin form layouts and field editing respect ${reducedMotion} motion`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion });
+        const width = reducedMotion === "reduce" ? 390 : 1280;
+        await page.setViewportSize({ width, height: 844 });
+        await signInWithFixture(page, "admin", ["forms.manage"]);
+        const title = "Summer internship application";
+        const fields = Array.from({ length: 18 }, (_, i) => ({
+            id: "field-" + i, type: "text", label: "Question " + (i + 1), required: false,
+        }));
+        await page.route("**/api/v1/admin/forms", route => route.fulfill({ json: [
+            { id: 47, title, jobApplication: true, hasDraft: true, publishedVersion: 2 },
+        ] }));
+        await page.route("**/api/v1/admin/forms/47", route => route.fulfill({ json: {
+            id: 47, jobApplication: true, revision: 3, publishedVersion: 2, draft: { title, description: "", fields },
+        } }));
+        await page.goto("/admin/forms");
+        const expected = reducedMotion === "reduce" ? "none" : "workspace-view-enter";
+        const press = (name: string) => page.getByRole("button", { name, exact: true }).press("Enter");
+        await press("Block view");
+        const card = page.getByRole("link", { name: /Summer internship application/ });
+        await expect(card).toContainText("Live with draft");
+        await expect(page.locator(".workspace-view-enter").filter({ has: card })).toHaveCSS("animation-name", expected);
+        await card.press("Enter");
+        await page.getByRole("button", { name: /^Question 18/ }).press("Enter");
+        const settings = page.getByRole("complementary", { name: "Form settings" });
+        const field = settings.getByLabel("Field label");
+        await expect(settings.locator(".workspace-view-enter")).toHaveCSS("animation-name", expected);
+        await field.fill("Portfolio URL");
+        await press("Move field up");
+        await expect(settings).toContainText("Field 17 of 18");
+        await press("Preview");
+        const preview = page.locator(".workspace-view-enter").filter({ hasText: "Answers aren’t saved" });
+        await expect(preview).toHaveCSS("animation-name", expected);
+        if (reducedMotion === "no-preference") {
+            await expect(preview).toHaveCSS("animation-duration", "0.12s");
+            await expect(preview).toHaveCSS("animation-timing-function", "ease-out");
+        }
+        await press("Back to editor");
+        await expect(field).toHaveValue("Portfolio URL");
+        await expect(page.getByRole("button", { name: /Portfolio URL/ })).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+}
