@@ -90,12 +90,38 @@ test("sidebar and mobile drawer share publisher navigation and current page", as
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     const audiences = nav.getByRole("link", { name: "Audiences" });
     const jobs = nav.getByRole("link", { name: "Manage jobs" });
-    await page.getByRole("button", { name: "Collapse sidebar" }).press("Enter");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const rail = page.locator(".workspace-rail");
+    const toggle = async (action: "Collapse" | "Expand", target: number) => {
+        await page.getByRole("button", { name: action + " sidebar" }).press("Enter");
+        await expect(rail).toHaveCSS("width", target + "px");
+    };
+    // Inspect the midpoint without depending on the browser's frame rate.
+    await rail.evaluate(element => {
+        const pane = document.querySelector(".workspace-main")!;
+        element.addEventListener("transitionrun", event => {
+            if (event.target !== element || (event as TransitionEvent).propertyName !== "width") return;
+            const transition = element.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === "width");
+            if (!transition) return;
+            transition.currentTime = 100;
+            const width = element.getBoundingClientRect().width;
+            if (Math.abs(width - 126) < 1 && Math.abs(pane.getBoundingClientRect().left - width) < 1) {
+                element.dataset.moving = element.dataset.collapsed;
+            }
+        });
+    });
+    await toggle("Collapse", 60);
+    await expect(rail).toHaveAttribute("data-moving", "true");
     await expect(nav.getByRole("link", { name: "Notifications, 1 unread" })).toBeVisible();
     await audiences.press("Enter");
     await expect(audiences).toHaveAttribute("aria-current", "page");
     await expect(jobs).not.toHaveAttribute("aria-current", "page");
-    await page.getByRole("button", { name: "Expand sidebar" }).press("Enter");
+    await toggle("Expand", 192);
+    await expect(rail).toHaveAttribute("data-moving", "false");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(rail).toHaveCSS("transition-duration", "0s");
+    await toggle("Collapse", 60);
+    await toggle("Expand", 192);
     await expect(nav.getByText("Management")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     const open = page.getByRole("button", { name: "Open navigation" });
