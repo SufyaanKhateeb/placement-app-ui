@@ -183,7 +183,7 @@ function Builder() {
             </div>
         </header>
         <div className="grid min-w-0 items-start gap-5 min-[1100px]:grid-cols-[minmax(0,1.8fr)_minmax(20rem,1fr)]">
-            <form className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm" onSubmit={event => {
+            <form className="workspace-panel" onSubmit={event => {
                 event.preventDefault();
                 if (preview === group && page === 0) void matches.refetch();
                 setPage(0);
@@ -221,7 +221,7 @@ function Builder() {
                 {save.isSuccess && <p className="px-4 pb-4 text-sm text-success" role="status">Audience saved. Changes apply to future posts.</p>}
                 {save.isError && <p className="p-4 text-sm text-destructive" role="alert">{requestError(save.error, "Could not save the audience.")}</p>}
             </form>
-            <section aria-label="Audience preview" className="min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm">
+            <section aria-label="Audience preview" className="workspace-panel">
                 <header className="space-y-1.5 border-b p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="flex items-center gap-2 text-sm font-semibold"><Users aria-hidden className="size-4 text-muted-foreground" />Preview</h2>

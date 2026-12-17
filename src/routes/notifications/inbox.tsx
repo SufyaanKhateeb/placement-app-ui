@@ -42,7 +42,10 @@ export function NotificationsPage() {
 
     return (
         <section className="workspace-page mx-auto max-w-3xl">
-            <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">Notifications</h1>
+            <header className="page-intro">
+                <h1 ref={heading} tabIndex={-1}>Notifications</h1>
+                <p>Open an update to go directly to the related work.</p>
+            </header>
             {!ready && !inbox.isError && <p role="status">Loading notifications…</p>}
             {inbox.isError && (
                 <Alert variant="destructive">
@@ -61,7 +64,7 @@ export function NotificationsPage() {
                 </Empty>
             )}
             {items.length > 0 && (
-                <ul className="divide-y rounded-md border">
+                <ul className="workspace-panel divide-y">
                     {items.map(item => <NotificationRow key={item.id} item={item} />)}
                 </ul>
             )}
@@ -81,7 +84,7 @@ function NotificationRow({ item }: { item: Notification }) {
     });
     const read = Boolean(item.readAt) || mark.isSuccess;
     return (
-        <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+        <li data-unread={!read} className="inbox-row flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
             <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span id={`notification-kind-${item.id}`}>{eventLabels[item.kind]}</span>

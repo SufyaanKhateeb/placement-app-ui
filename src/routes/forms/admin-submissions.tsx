@@ -58,11 +58,11 @@ function SubmissionQueue() {
     const count = items.length + (items.length === 1 ? " submission" : " submissions");
 
     return (
-        <section className="workspace-directory">
-            <header className="directory-heading"><h1>Submissions</h1></header>
+        <section className="workspace-directory forms-directory">
+            <header className="page-intro"><h1>Submissions</h1><p>Find student responses and review their latest changes.</p></header>
             <DirectoryToolbar controls={controls} onChange={setControls} options={reviewStatuses} searchLabel="Search submissions"
                 count={!pending && queue.data ? count + (queue.hasNextPage ? " loaded" : "") : undefined} />
-            <div className="directory-content">
+            <div key={controls.view + controls.status} className="directory-content workspace-view-enter">
                 {pending && <p role="status" className="text-sm text-muted-foreground">{hasFilters ? "Searching submissions…" : "Loading submissions…"}</p>}
                 {!pending && queue.isError && <Alert variant="destructive"><AlertDescription>
                     {queue.isFetchNextPageError ? "Could not load more submissions." : "Could not load submissions."}

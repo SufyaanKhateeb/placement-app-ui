@@ -73,7 +73,7 @@ function StudentSync() {
 
     return (
         <section className="workspace-page mx-auto max-w-3xl">
-            <h1 className="text-xl font-semibold">Student data sync</h1>
+            <header className="page-intro"><h1>Student data sync</h1><p>Check the latest sync for each source before starting a new run.</p></header>
             {sources.isPending && <p role="status">Loading student data sources…</p>}
             {sources.isError && (
                 <Alert variant="destructive">
@@ -101,7 +101,7 @@ function SourcePanel({ source, queryKey }: { source: Source; queryKey: readonly 
     const run = source.latest;
 
     return (
-        <section className="flex flex-col gap-4 rounded-lg border p-4 sm:p-5" aria-label={source.id}>
+        <section className="workspace-panel flex flex-col gap-4 p-4 sm:p-5" aria-label={source.id}>
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="break-words font-semibold">{source.id}</h2>

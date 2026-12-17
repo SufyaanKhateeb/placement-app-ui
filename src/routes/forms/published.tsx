@@ -53,12 +53,12 @@ export function PublishedFormsPage() {
     const otherForms = needsAttention.length ? visible.filter(form => !needsRevision(form)) : visible;
 
     return (
-        <section className="workspace-directory">
-            <header className="directory-heading"><h1>Forms</h1></header>
+        <section className="workspace-directory forms-directory">
+            <header className="page-intro"><h1>Forms</h1><p>Open a form to submit answers or review feedback.</p></header>
             <DirectoryToolbar controls={controls} onChange={setControls}
                 options={canFilterStatus ? submissionStatuses : []} searchLabel="Search forms"
                 count={ready ? visible.length + (visible.length === 1 ? " form" : " forms") : undefined} />
-            <div className="directory-content">
+            <div key={controls.view + controls.status} className="directory-content workspace-view-enter">
                 {forms.isPending && <p role="status" className="text-sm text-muted-foreground">Loading forms…</p>}
                 {forms.isError && <Alert variant="destructive"><AlertDescription>Could not load forms.</AlertDescription></Alert>}
                 {forms.data?.length === 0 && (

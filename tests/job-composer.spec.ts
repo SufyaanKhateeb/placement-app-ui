@@ -324,7 +324,7 @@ test("student feed rechecks access before showing cached jobs and blocks the com
         if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
             await route.fulfill({ json: { id: 8, firstName: "Test", lastName: "Student", email: "student@example.invalid",
                 role: "user", permissions: ["jobs.publish"], verified: true } });
-        } else if (path === "/api/v1/jobs/application-updates") {
+        } else if (path === "/api/v1/jobs/application-updates" || path === "/api/v1/my-applications") {
             await route.fulfill({ json: { items: [] } });
         } else if (path === "/api/v1/jobs") {
             if (!eligible) await refresh;

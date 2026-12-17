@@ -39,3 +39,11 @@ The app uses Tailwind 3.4. `theme.extend.colors` in `tailwind.config.js` exposes
 ## Motion
 
 Use a 120ms ease-out opacity change from 85% to full opacity for route content and the editor/preview switch. The duration and curve are Placement App choices. Keep the rail still during route changes. When explicitly toggled, transition its width and controls together over 200ms linear and skip the transition for reduced motion. Cancel an interrupted route transition and skip the entrance when reduced motion is requested.
+
+## Signed-in pages
+
+The [shadcn dashboard block](https://ui.shadcn.com/blocks) informs the arrangement of the sidebar, page header, summary cards, chart and recent records. The desktop bar uses the same permission-filtered destinations as the mobile drawer. Open Go to page with Command K or Control K. Use arrow keys to move between matches, Enter to navigate and Escape to close.
+
+Keep the first action visible on small displays. Collapse the three dashboard cards into compact rows. Mark partial counts when the API has another page. Use a separate loading state and retry action when data is unavailable. Hide examples on signed-in routes.
+
+Use a short 160ms fade and 4px rise for newly mounted panels and the page switcher. Delivery bars grow from the left over 350ms. Preserve the theme’s existing 120ms view transition. Skip these animations under reduced motion.

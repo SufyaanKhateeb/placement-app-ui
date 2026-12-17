@@ -29,6 +29,16 @@ Use the same internship to illustrate how to choose an audience, check delivery 
 
 Homepage email sign-in links request a return to `/`. Direct sign-in links and specific form invitations retain their own destinations. Students see pending application updates above **Browse jobs** and **My Applications**. Coordinator shortcuts depend on permission to publish, review or manage forms. Sample data stays on the public page.
 
+### Student dashboard
+
+Show pending questions before the overview. Count available roles, deadlines in the next seven days and recorded applications. Order eligible openings with deadlines first, then show recent submissions with links to their history.
+
+### Coordinator dashboard
+
+Publishers see drafts, published openings and deliveries. Applicant reviewers without publishing access see upcoming deadlines in place of drafts. The chart compares recipient counts for up to six published posts. Only reviewers can open applicant lists. Accounts without job permissions see shortcuts for their assigned work.
+
+The dashboard reads the first page of each list. A plus sign identifies partial counts. Deliveries count a student once per post, so deliveries across posts cannot measure the number of distinct students.
+
 ## Metric definitions and limits
 
 - Reach counts recipients of a published opening. It does not measure views.

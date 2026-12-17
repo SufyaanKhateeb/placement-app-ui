@@ -55,7 +55,10 @@ export function MyApplicationsPage() {
 
     return (
         <section className="workspace-page mx-auto max-w-3xl">
-            <PageHeading>My Applications</PageHeading>
+            <header className="page-intro">
+                <PageHeading>My Applications</PageHeading>
+                <p>Review your submissions and check for questions that need an update.</p>
+            </header>
             {user && user.role !== "user" ? <p role="alert">My Applications is available to students.</p> : <>
                 {applications.isPending && <p role="status">Loading applications…</p>}
                 {applications.isError && <Alert variant="destructive">
@@ -65,12 +68,12 @@ export function MyApplicationsPage() {
                     <EmptyHeader><EmptyTitle>No applications yet</EmptyTitle></EmptyHeader>
                     <Button variant="outline" asChild><Link to={studentJobsPath}>Browse jobs</Link></Button>
                 </Empty>}
-                {items.length > 0 && !applications.isRefetchError && <ul aria-label="Your applications" className="divide-y rounded-md border">
+                {items.length > 0 && !applications.isRefetchError && <ul aria-label="Your applications" className="workspace-panel divide-y">
                     {items.map(application => (
                         <li key={application.id} className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex min-w-0 flex-col gap-1 break-words">
                                 <h2 className="font-medium">
-                                    <Link className="underline underline-offset-4" to={myApplicationPath(application.id)}>{application.title}</Link>
+                                    <Link className="text-link underline-offset-4 hover:underline" to={myApplicationPath(application.id)}>{application.title}</Link>
                                 </h2>
                                 <p className="text-sm text-muted-foreground">{application.company}</p>
                                 <p className="text-sm text-muted-foreground">Recorded on <DateTime value={application.appliedAt} /></p>
@@ -132,7 +135,7 @@ function ApplicationTimeline({ application }: { application: StudentApplicationH
     const initial = application.submissions.find(entry => entry.kind === "initial");
     return <section className="flex flex-col gap-3" aria-labelledby="history-heading">
         <h2 id="history-heading" className="font-semibold">Application history</h2>
-        <ol className="divide-y rounded-md border">
+        <ol className="workspace-panel divide-y">
             {application.submissions.filter(entry => entry.kind !== "initial").map(entry => (
                 <li key={entry.id} className="flex flex-col gap-2 p-4">
                     <div className="flex flex-wrap items-center gap-2">

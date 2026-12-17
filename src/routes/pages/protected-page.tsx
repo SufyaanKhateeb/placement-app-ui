@@ -17,9 +17,10 @@ const ProtectedPage = () => {
         },
     });
     return (
-        <div className="w-full min-h-screen flex flex-col items-center">
-            <div className="w-full max-w-7xl">
-                ProtectedPage: This is some kind of secret data. You have logged in that is why you can see this page.
+        <div className="workspace-page">
+            <div className="workspace-panel grid gap-4 p-6">
+                <h1 className="text-xl font-semibold">Your session</h1>
+                <p className="text-sm text-muted-foreground">You’re signed in to Placement App.</p>
                 <div>
                     <Button
                         onClick={() => {

@@ -37,7 +37,7 @@ test("Super Admin can run a source and review its counts and record rejections",
     });
 
     await page.goto("/");
-    await page.getByRole("link", { name: "Student data sync" }).press("Enter");
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Student data sync" }).press("Enter");
     await expect(page.getByRole("heading", { name: "Student data sync" })).toBeVisible();
     const source = page.getByRole("region", { name: "registrar" });
     await expect(source.getByText("Scheduled every 60 min")).toBeVisible();
