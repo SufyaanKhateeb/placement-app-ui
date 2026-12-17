@@ -17,7 +17,7 @@ Use a 192px navigation rail that collapses to 60px on authenticated desktop view
 
 Group destinations under Workspace, Management and Settings, following the [shadcn sidebar blocks](https://ui.shadcn.com/blocks/sidebar). Keep permission checks and link order identical in the mobile drawer and desktop rail.
 
-Placement App uses the Shadcnblocks Linear theme. Light mode uses a soft indigo primary action and near-white surfaces. Dark mode uses a near-white primary action, darker surfaces, and indigo secondary accents. The workspace perimeter uses the theme sidebar color. Filled buttons use dark text on the light-mode primary and dark-mode secondary surfaces for contrast. [Shadcnblocks Linear theme](https://www.shadcnblocks.com/theme/linear)
+Placement App uses the Shadcnblocks Linear theme. Light mode uses a soft indigo primary action and near-white surfaces. Dark mode uses a near-white primary action, darker surfaces, and indigo secondary accents. The workspace perimeter uses the theme sidebar color. Indigo buttons use white text in both themes. Link colors stay independent of button fills. The signed-in navigation uses the favicon at 22px with an 8px gap before the name. [Shadcnblocks Linear theme](https://www.shadcnblocks.com/theme/linear)
 
 Use Inter for app text and a 4px spacing base. Directory titles are 20px, row text is 14px, and metadata is 12px. Forms, Manage forms, and Submissions share a toolbar with search, status filters where applicable, result count, and List and Block views. List rows are at least 44px tall, with aligned metadata on desktop and status beneath the title on mobile. Blocks show the same records and use the same active filters. Put student forms returned for changes above the other forms in the unfiltered status view.
 

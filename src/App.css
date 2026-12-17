@@ -18,7 +18,7 @@
 .workspace-rail {
     @apply bg-sidebar text-sidebar-foreground;
     min-width: 0;
-    padding: 1rem 0.5rem 0.5rem;
+    padding: 1.25rem 0.5rem 0.5rem;
     width: 12rem;
 }
 
@@ -28,7 +28,7 @@
 
 .rail-header {
     height: 2rem;
-    padding: 0.125rem 2rem 0 0.25rem;
+    padding: 5px 2rem 0 7px;
 }
 
 .rail-footer {
@@ -43,7 +43,7 @@
 
 .workspace-rail[data-collapsed="true"] .rail-header {
     height: 4.5rem;
-    padding-inline: 0.5rem;
+    padding-inline: 11px;
 }
 
 .workspace-rail[data-collapsed="true"] .rail-toggle { right: 0.375rem; }

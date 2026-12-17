@@ -107,3 +107,46 @@ test("an unavailable overview offers a retry and keeps publisher and reviewer ac
     await expect(main.getByRole("link", { name: "Trainee" })).toHaveAttribute("href", "/admin/jobs/11");
     await expect(main.getByRole("link", { name: /View applicants/ })).toHaveCount(0);
 });
+
+test("signed-in navigation uses the favicon and primary actions maintain contrast", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+    await page.route("**/api/v1/**", route => route.fulfill({ json: route.request().url().endsWith("/users/me")
+        ? { id: 35, firstName: "Sam", lastName: "Test", email: "test@example.invalid", role: "user", permissions: [], verified: true }
+        : { items: [], count: 0 } }));
+    await page.goto("/");
+    const brand = page.getByRole("link", { name: "Placement App" });
+    const logo = brand.locator("img");
+    const favicon = await page.locator('link[rel="icon"]').evaluate(el => new URL((el as HTMLLinkElement).href).pathname);
+    await expect(logo).toHaveAttribute("src", favicon);
+    await expect(logo).toHaveCSS("width", "22px");
+    await expect(logo).toHaveCSS("height", "22px");
+    await page.evaluate(() => document.fonts.ready);
+    const label = brand.getByText("Placement App");
+    expect(await label.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(brand).toHaveCSS("column-gap", "8px");
+    const button = page.getByRole("main").getByRole("link", { name: "Browse jobs" });
+    for (const hover of [false, true]) {
+        if (hover) await button.hover();
+        const contrast = await button.evaluate(el => {
+            const ctx = document.createElement("canvas").getContext("2d")!;
+            const style = getComputedStyle(el);
+            // Composite translucent hover colors over white for the lightest surface.
+            const luminance = (color: string) => {
+                ctx.fillStyle = "white";
+                ctx.fillRect(0, 0, 1, 1);
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, 1, 1);
+                const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map(c => c / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+                return r * 0.2126 + g * 0.7152 + b * 0.0722;
+            };
+            return (luminance(style.color) + 0.05) / (luminance(style.backgroundColor) + 0.05);
+        });
+        expect(contrast).toBeGreaterThanOrEqual(4.5);
+    }
+    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    const box = (await logo.boundingBox())!;
+    expect(box.x + box.width / 2).toBe(30);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(logo).toHaveAttribute("src", favicon);
+    await expect(logo).toHaveCSS("width", "22px");
+});
