@@ -1,5 +1,12 @@
 # Homepage content
 
+## Role flows
+
+- [Student journey](student-flow.md) covers discovery, applications, receipts and updates.
+- [Placement coordinator journey](placement-coordinator-flow.md) covers targeting, publishing, applicant review and proposed outcome reporting.
+
+Both distinguish current behavior from proposed changes.
+
 Students arrive looking for open roles and the next step on an application. Placement coordinators need to know who received each opening, who applied and where a reminder might help. Give each audience a direct way in.
 
 ## Editorial direction
