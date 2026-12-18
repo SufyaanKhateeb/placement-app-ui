@@ -65,6 +65,7 @@ export type JobPage<T> = { items: T[]; nextBefore?: number };
 export const jobDetailKey = (id: number) => ["adminJob", id] as const;
 export const adminJobPath = (id: number) => manageJobsPath + "/" + id;
 export const jobApplicantsPath = (id: number) => adminJobPath(id) + "/applicants";
+export const applicantAnswersPath = (jobId: number, applicantId: number) => jobApplicantsPath(jobId) + "/" + applicantId + "/answers";
 export const studentJobPath = (id: number) => studentJobsPath + "/" + id;
 export const jobCompanyIconPath = (id: number) => studentJobPath(id) + "/company-icon";
 export const previewCompanyIconPath = (domain?: string) => domain
@@ -77,9 +78,9 @@ export async function applyForJob(id: number, application?: { formId: number; ve
     return (await api.put<ApplicationReceipt>(jobApplicationPath(id), application)).data;
 }
 
-export async function listApplicants(id: number, before: number | undefined, signal: AbortSignal) {
+export async function listApplicants(id: number, before: number | undefined, signal: AbortSignal, q: string) {
     return (await api.get<JobPage<Applicant> & { title: string; company: string }>(
-        jobApplicantsPath(id), { params: { before }, signal },
+        jobApplicantsPath(id), { params: { before, q: q || undefined }, signal },
     )).data;
 }
 

@@ -138,6 +138,14 @@ test("a student records an application and sees the receipt after reloading", as
 });
 
 test("an applicant viewer can open a job and reach the last applicant page", async ({ page }) => {
+    let listRequests = 0;
+    let answerRequests = 0;
+    // Count completed responses, excluding requests canceled by StrictMode remounts.
+    page.on("requestfinished", request => {
+        const path = new URL(request.url()).pathname;
+        if (path === "/api/v1/admin/jobs/31/applicants") listRequests++;
+        if (path === "/api/v1/admin/jobs/31/applicants/23/answers") answerRequests++;
+    });
     const published: AdminJob = { ...job, revision: 1, applicationRevision: 1, recipientCount: 2 };
     const applicant: Applicant = { id: 23, userId: 8, firstName: "Asha", lastName: "Rao", email: "asha@example.invalid", appliedAt, hasAnswers: true };
     await page.setViewportSize({ width: 390, height: 844 });
@@ -148,14 +156,15 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
         } else if (url.pathname === "/api/v1/admin/jobs") {
             await route.fulfill({ json: { items: [published] } });
         } else if (url.pathname === "/api/v1/admin/jobs/31/applicants") {
+            const query = url.searchParams.get("q");
             const before = url.searchParams.get("before");
             if (before !== null) expect(before).toBe("23");
             await route.fulfill({ json: { title: job.title, company: job.company, ...(
-                before === null ? { items: [applicant], nextBefore: 23 }
+                query === "absent" ? { items: [] } : !query && before === null ? { items: [applicant], nextBefore: 23 }
                     : { items: [{ ...applicant, id: 22, userId: 9, firstName: "Dev", email: "dev@example.invalid", hasAnswers: false }] }
             ) } });
         } else if (url.pathname === "/api/v1/admin/jobs/31/applicants/23/answers") {
-            await route.fulfill({ json: { form, appliedAt, values: { question: "I enjoy Go" } } });
+            await route.fulfill({ json: { ...applicant, jobTitle: job.title, company: job.company, form, appliedAt, values: { question: "I enjoy Go" } } });
         } else if (url.pathname === "/api/v1/notifications/unread") {
             await route.fulfill({ json: { count: 0 } });
         } else {
@@ -173,15 +182,25 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
     await expect(trail.locator('[aria-current="page"]')).toHaveText("Applicants");
     await expect(page.getByText("asha@example.invalid")).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("1 applicant loaded");
-    await page.getByRole("button", { name: "View answers" }).press("Enter");
-    await expect(page.getByLabel(/Why this role/)).toHaveValue("I enjoy Go");
+    expect(answerRequests).toBe(0);
     await page.getByRole("button", { name: "Load more applicants" }).click();
     await expect(page.getByRole("list", { name: "Job applicants" }).getByRole("listitem")).toHaveCount(2);
     await expect(page.getByText("dev@example.invalid")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hide answers" })).toHaveCount(1);
+    expect(answerRequests).toBe(0);
+    const view = page.getByRole("link", { name: "View answers" });
+    await view.press("Enter");
+    await expect(page).toHaveURL(/\/admin\/jobs\/31\/applicants\/23\/answers$/);
+    await expect(page.getByRole("heading", { name: "Asha Rao" })).toBeVisible();
+    await expect(page.getByLabel(/Why this role/)).toHaveValue("I enjoy Go");
+    await expect(page.getByRole("list", { name: "Job applicants" })).toHaveCount(0);
+    await expect(trail.locator('[aria-current="page"]')).toHaveText("Answers");
+    expect(answerRequests).toBe(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await expect(page.getByRole("button", { name: "Load more applicants" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Hide answers" }).click();
+    await trail.getByRole("link", { name: "Applicants" }).click();
+    await expect(view).toBeFocused();
+    await expect(page.getByText("dev@example.invalid")).toBeVisible();
+    expect(listRequests).toBe(2);
     await expect(trail).toBeVisible();
     const row = page.getByRole("listitem").filter({ hasText: "asha@example.invalid" });
     for (const width of [800, 1440, 1920]) {
@@ -190,7 +209,7 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
         const applied = await page.getByText("Applied", { exact: true }).filter({ visible: true }).boundingBox();
         const answers = await page.getByText("Answers", { exact: true }).boundingBox();
         const date = await row.locator("time").boundingBox();
-        const button = await row.getByRole("button", { name: "View answers" }).boundingBox();
+        const button = await row.getByRole("link", { name: "View answers" }).boundingBox();
         expect(date!.x).toBeCloseTo(applied!.x);
         expect(button!.x + button!.width).toBeCloseTo(answers!.x + answers!.width);
         expect(button!.y + button!.height / 2).toBeCloseTo(date!.y + date!.height / 2, 0);
@@ -201,7 +220,10 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
     await expect(page.getByText("dev@example.invalid")).toBeVisible();
     await search.fill("absent");
     await expect(page.getByText("No matching applicants.")).toBeVisible();
-    await search.clear();
+    await page.goto("/admin/jobs/31/applicants/23/answers");
+    await expect(page.getByLabel(/Why this role/)).toHaveValue("I enjoy Go");
+    expect(answerRequests).toBe(2);
+    expect(listRequests).toBe(4);
     await trail.getByRole("link", { name: "Manage posts" }).click();
     await expect(page.getByRole("heading", { name: "Manage posts" })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -376,7 +398,7 @@ for (const width of [1440, 390]) {
     });
 }
 
-test("publishing permission alone cannot open the applicant list", async ({ page }) => {
+test("publishing permission alone cannot open applicants or answers", async ({ page }) => {
     await page.route("**/api/v1/**", async route => {
         const path = new URL(route.request().url()).pathname;
         if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
@@ -390,4 +412,6 @@ test("publishing permission alone cannot open the applicant list", async ({ page
     await page.goto("/admin/jobs/31/applicants");
     await expect(page.getByRole("heading", { name: "Access required" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Job applicants" })).toHaveCount(0);
+    await page.goto("/admin/jobs/31/applicants/23/answers");
+    await expect(page.getByRole("heading", { name: "Access required" })).toBeVisible();
 });
