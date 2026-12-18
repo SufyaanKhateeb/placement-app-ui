@@ -17,6 +17,7 @@ import { AudienceBuilderPage } from "./routes/jobs/audience-builder";
 import { AdminJobsPage, MyPostsPage, StudentJobPage, StudentJobsPage } from "./routes/jobs/job-list";
 import { AdminJobComposerPage } from "./routes/jobs/job-composer";
 import { JobApplicationFormPage } from "./routes/jobs/job-application-form";
+import { ApplicantAnswersPage } from "./routes/jobs/applicant-answers";
 import { JobApplicantsPage } from "./routes/jobs/job-applicants";
 import { MyApplicationHistoryPage, MyApplicationsPage } from "./routes/jobs/my-applications";
 import { StudentSyncPage } from "./routes/student-sync/student-sync";
@@ -92,7 +93,10 @@ const router = createBrowserRouter([
                     { path: "admin/jobs/audiences", element: <AudienceBuilderPage /> },
                     { path: "admin/jobs", element: <AdminJobsPage /> },
                     { path: "admin/jobs/:id", handle: "Post", element: <AdminJobComposerPage /> },
-                    { path: "admin/jobs/:id/applicants", handle: "Applicants", element: <JobApplicantsPage /> },
+                    {
+                        path: "admin/jobs/:id/applicants", handle: "Applicants", element: <JobApplicantsPage />,
+                        children: [{ path: ":applicantId/answers", handle: "Answers", element: <ApplicantAnswersPage /> }],
+                    },
                     { path: "jobs/my-posts", handle: "My posts", element: authenticatedRequired(<MyPostsPage />), loader: authLoader },
                     { path: "jobs", element: authenticatedRequired(<StudentJobsPage />), loader: authLoader },
                     { path: "jobs/:id", handle: "Opportunity", element: authenticatedRequired(<StudentJobPage />), loader: authLoader },

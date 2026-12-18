@@ -31,7 +31,8 @@ export function WorkspaceBar({ groups, canOpenPost }: { groups: Group[]; canOpen
     if (detail && current && current.to !== pathname) {
         parents.push({ label: current.label, to: current.to });
         if (Number.isSafeInteger(id) && id > 0) {
-            if (pathname === jobApplicantsPath(id) && canOpenPost) parents.push({ label: `Post #${id}`, to: adminJobPath(id) });
+            if ((detail === "Answers" || pathname === jobApplicantsPath(id)) && canOpenPost) parents.push({ label: `Post #${id}`, to: adminJobPath(id) });
+            if (detail === "Answers") parents.push({ label: "Applicants", to: jobApplicantsPath(id) });
             if (fromHistory) parents.push({ label: "Application history", to: myApplicationPath(historyId) });
             else if (application) parents.push({ label: "Opportunity", to: studentJobPath(id) });
         }
