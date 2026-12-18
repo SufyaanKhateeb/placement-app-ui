@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useState } from "react";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { permissions } from "@/auth/permissions";
@@ -59,7 +60,7 @@ export function PublishedFormsPage() {
                 options={canFilterStatus ? submissionStatuses : []} searchLabel="Search forms"
                 count={ready ? visible.length + (visible.length === 1 ? " form" : " forms") : undefined} />
             <div key={controls.view + controls.status} className="directory-content workspace-view-enter">
-                {forms.isPending && <p role="status" className="text-sm text-muted-foreground">Loading forms…</p>}
+                {forms.isPending && <Loading label="Loading forms" />}
                 {forms.isError && <Alert variant="destructive"><AlertDescription>Could not load forms.</AlertDescription></Alert>}
                 {forms.data?.length === 0 && (
                     <Empty className="mx-auto max-w-sm">
@@ -131,7 +132,7 @@ function PublishedFormContent({ id }: { id: string }) {
         return <Alert variant="destructive"><AlertDescription>{requestError(error, "Could not load form.")}</AlertDescription></Alert>;
     }
     if (!form.isSuccess || !form.isFetchedAfterMount || (isUser && !receipt.isFetchedAfterMount)) {
-        return <p role="status" className="text-sm text-muted-foreground">Loading form…</p>;
+        return <Loading label="Loading form" />;
     }
 
     const submission = isUser ? receipt.data : undefined;

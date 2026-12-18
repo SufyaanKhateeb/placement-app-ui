@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { usePendingEmailVerification } from "@/auth/use-pending-email-verification";
 import { EmailVerification } from "@/auth/email-verification";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
@@ -7,7 +8,6 @@ import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 import z from "zod";
 import { SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,7 +27,7 @@ function GoogleSignIn({ admin }: { admin: boolean }) {
         staleTime: 60_000,
     });
 
-    if (isPending) return <p role="status" className="text-sm text-muted-foreground">Checking Google sign-in availability…</p>;
+    if (isPending) return <Loading label="Checking Google sign-in availability" />;
     if (isError) return <p role="status" className="text-sm text-muted-foreground">Google sign-in is unavailable. You can sign in with email.</p>;
     if (!data?.google) return null;
 
@@ -185,9 +185,8 @@ function LoginForm({ fromUrl, admin }: { fromUrl: string; admin: boolean }) {
                             <AlertDescription>{loginError.message}</AlertDescription>
                         </Alert>
                     )}
-                    <Button type="submit" disabled={isSubmitting} className="gap-2">
-                        {isSubmitting && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {isSubmitting ? "Signing in…" : "Sign In with Email"}
+                    <Button type="submit" disabled={isSubmitting} pending={isSubmitting} pendingLabel="Signing in…">
+                        Sign In with Email
                     </Button>
                 </FieldGroup>
             </form>

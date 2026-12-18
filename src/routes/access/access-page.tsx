@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -30,7 +31,7 @@ function AccessWorkspace() {
     return (
         <section className="workspace-page">
             <header className="page-intro"><h1>Roles and access</h1><p>Review permissions and manage who can access each part of the workspace.</p></header>
-            {catalog.isPending && <p role="status" className="text-sm text-muted-foreground">Loading access settings…</p>}
+            {catalog.isPending && <Loading label="Loading access settings" />}
             {catalog.isError && <AccessError error={catalog.error} fallback="Could not load access settings." />}
             {catalog.isSuccess && (
                 <>
@@ -170,8 +171,8 @@ function RoleEditor({ role, permissions, onClose }: { role?: Role; permissions: 
                     </Field>
                     {save.isError && <AccessError error={save.error} fallback="Could not save the role." />}
                     <div className="flex gap-2">
-                        <Button type="submit" disabled={save.isPending || !name.trim() || selected.length === 0}>
-                            {save.isPending ? "Saving…" : "Save role"}
+                        <Button pending={save.isPending} pendingLabel="Saving…" type="submit" disabled={save.isPending || !name.trim() || selected.length === 0}>
+                            Save role
                         </Button>
                         <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
                     </div>
@@ -195,7 +196,7 @@ function InviteAdminPanel() {
                     <div className="flex flex-wrap items-start gap-2">
                         <Input className="min-w-48 flex-1" id="admin-invite-email" type="email" required maxLength={254}
                             value={email} onChange={event => { setEmail(event.target.value); invite.reset(); }} disabled={invite.isPending} />
-                        <Button type="submit" disabled={invite.isPending}>{invite.isSuccess ? "Resend invitation" : "Send invitation"}</Button>
+                        <Button pending={invite.isPending} type="submit" disabled={invite.isPending}>{invite.isSuccess ? "Resend invitation" : "Send invitation"}</Button>
                     </div>
                     <FieldDescription>The invitation expires after 24 hours. Resending replaces the previous link.</FieldDescription>
                 </Field>
@@ -218,7 +219,7 @@ function PromoteAccount({ account }: { account: Account }) {
         <div className="space-y-3 rounded-md border p-4">
             <p className="text-sm">Grant admin access to {account.name || account.email}, account #{account.id} ({account.email})?</p>
             <div className="flex flex-wrap gap-2">
-                <Button disabled={promote.isPending} onClick={() => promote.mutate(undefined)}>Confirm promotion</Button>
+                <Button pending={promote.isPending} disabled={promote.isPending} onClick={() => promote.mutate(undefined)}>Confirm promotion</Button>
                 <Button variant="outline" disabled={promote.isPending} onClick={() => { setConfirming(false); promote.reset(); }}>Cancel</Button>
             </div>
             {promote.isError && <AccessError error={promote.error} fallback="Could not promote the account." />}
@@ -251,7 +252,7 @@ function AccountsPanel({ roles, canPromote }: { roles: Role[]; canPromote: boole
                     </Field>
                 </FieldGroup>
             </form>
-            {accounts.isPending && <p role="status" className="text-sm text-muted-foreground">Loading accounts…</p>}
+            {accounts.isPending && <Loading label="Loading accounts" />}
             {accounts.isError && <AccessError error={accounts.error} fallback="Could not load accounts." />}
             {accounts.data?.length === 0 && <p className="text-sm text-muted-foreground">No matching accounts.</p>}
             {matches.length > 0 && (
@@ -303,13 +304,14 @@ function AccountRoles({ account, roles }: { account: Account; roles: Role[] }) {
     return (
         <>
             <Separator />
-            {assignments.isPending && <p role="status" className="text-sm text-muted-foreground">Loading assignments…</p>}
+            {assignments.isPending && <Loading label="Loading assignments" />}
             {assignments.isError && <AccessError error={assignments.error} fallback="Could not load assignments." />}
             {assignments.data?.length === 0 && <p className="text-sm text-muted-foreground">This account has no roles.</p>}
             {assignments.data && (
                 <ul className="divide-y">
                     {assignments.data.map(item => {
                         const bootstrap = roles.some(role => role.id === item.roleId && role.bootstrapOnly);
+                        const target = item.submissionId ? "/approvals/" + item.submissionId : "/roles/" + item.roleId;
                         const source = bootstrap ? "First-admin setup"
                             : item.submissionId ? "Approval · Submission #" + item.submissionId : "Direct assignment";
                         return (
@@ -320,7 +322,8 @@ function AccountRoles({ account, roles }: { account: Account; roles: Role[] }) {
                                 </div>
                                 {!item.revoked && !bootstrap && (
                                     <Button size="sm" variant="outline" disabled={change.isPending} aria-label={"Revoke " + item.name + " · " + source}
-                                        onClick={() => change.mutate({ method: "delete", target: item.submissionId ? "/approvals/" + item.submissionId : "/roles/" + item.roleId })}>
+                                        pending={change.isPending && change.variables.method === "delete" && change.variables.target === target}
+                                        onClick={() => change.mutate({ method: "delete", target })}>
                                         Revoke
                                     </Button>
                                 )}
@@ -336,7 +339,7 @@ function AccountRoles({ account, roles }: { account: Account; roles: Role[] }) {
                             <FieldLabel htmlFor="assign-role">Assign a role</FieldLabel>
                             <div className="flex items-start gap-2">
                                 <RoleSelect id="assign-role" value={canAssign ? selectedRole : ""} onChange={setSelectedRole} roles={available} disabled={change.isPending} />
-                                <Button type="submit" disabled={!canAssign || change.isPending}>Assign</Button>
+                                <Button type="submit" pending={change.isPending && change.variables.method === "put"} disabled={!canAssign || change.isPending}>Assign</Button>
                             </div>
                         </Field>
                     </FieldGroup>
@@ -374,7 +377,7 @@ function LegacyApprovalRow({ item, roles }: { item: LegacyKey; roles: Role[] }) 
                             <FieldLabel htmlFor={id}>{item.key}</FieldLabel>
                             <div className="flex gap-2">
                                 <RoleSelect id={id} value={selected} onChange={setSelected} roles={options} disabled={map.isPending} />
-                                <Button variant="outline" type="submit" disabled={!selected || map.isPending}>Map key</Button>
+                                <Button pending={map.isPending} variant="outline" type="submit" disabled={!selected || map.isPending}>Map key</Button>
                             </div>
                             {options.length === 0 && <FieldDescription>Create an eligible approval role to map this key.</FieldDescription>}
                         </Field>
@@ -413,7 +416,7 @@ function AuditPanel({ roles, permissions }: { roles: Role[]; permissions: Permis
     return (
         <section className={panel} aria-labelledby="access-audit-title">
             <h2 id="access-audit-title" className="text-lg font-semibold">Access history</h2>
-            {audit.isPending && <p role="status" className="text-sm text-muted-foreground">Loading access history…</p>}
+            {audit.isPending && <Loading label="Loading access history" />}
             {audit.isError && <AccessError error={audit.error} fallback="Could not load access history." />}
             {audit.isSuccess && entries.length === 0 && <p className="text-sm text-muted-foreground">No access changes recorded.</p>}
             <ul className="divide-y">
@@ -439,8 +442,8 @@ function AuditPanel({ roles, permissions }: { roles: Role[]; permissions: Permis
                 })}
             </ul>
             {audit.hasNextPage && (
-                <Button className="w-fit" variant="outline" disabled={audit.isFetchingNextPage} onClick={() => void audit.fetchNextPage()}>
-                    {audit.isFetchingNextPage ? "Loading…" : "Load older changes"}
+                <Button pending={audit.isFetchingNextPage} className="w-fit" variant="outline" disabled={audit.isFetchingNextPage} onClick={() => void audit.fetchNextPage()}>
+                    Load older changes
                 </Button>
             )}
         </section>

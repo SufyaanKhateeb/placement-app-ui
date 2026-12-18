@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
@@ -48,7 +49,7 @@ function ApplicationForm({ jobId, fromHistory }: { jobId: number; fromHistory: b
     if (application.isError) {
         return <Alert variant="destructive"><AlertDescription>{requestError(application.error, "Could not load this application.")}</AlertDescription></Alert>;
     }
-    if (!application.isSuccess || !application.isFetchedAfterMount) return <p role="status">Loading application form…</p>;
+    if (!application.isSuccess || !application.isFetchedAfterMount) return <Loading label="Loading application form" />;
 
     const { form, values, appliedAt, jobTitle, company, updatePending } = application.data;
     const notice = (

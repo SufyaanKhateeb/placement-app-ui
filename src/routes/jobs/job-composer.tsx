@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Eye, Save, Send, Users } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -81,7 +82,7 @@ function LoadComposer({ id }: { id: number }) {
     return (
         <section className="workspace-page mx-auto max-w-3xl">
             <Link className="w-fit text-sm text-link hover:underline" to={manageJobsPath}>Manage jobs</Link>
-            {job.isPending && <p role="status">Loading job opportunity…</p>}
+            {job.isPending && <Loading label="Loading job opportunity" />}
             {job.isError && <Alert variant="destructive"><AlertDescription>{requestError(job.error, "Could not load the job opportunity.")}</AlertDescription></Alert>}
         </section>
     );
@@ -265,8 +266,8 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                                             {updateApplication.isError && (
                                                 <Alert variant="destructive"><AlertDescription>{requestError(updateApplication.error, "Could not save application details.")}</AlertDescription></Alert>
                                             )}
-                                            <Button type="submit" className="self-start" disabled={updateApplication.isPending}>
-                                                {updateApplication.isPending ? "Saving…" : "Save application details"}
+                                            <Button pending={updateApplication.isPending} pendingLabel="Saving…" type="submit" className="self-start" disabled={updateApplication.isPending}>
+                                                Save application details
                                             </Button>
                                             {saved && <p role="status" className="text-sm text-muted-foreground">Application details saved.</p>}
                                         </form>
@@ -293,9 +294,9 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                         <p className="text-sm text-muted-foreground">Delivery is calculated again at publication time.</p>
                         <div className="flex flex-wrap justify-between gap-2 border-t pt-4">
                             <Button size="sm" type="button" variant="outline" disabled={write.isPending} onClick={() => changeStep(false)}>Back to editor</Button>
-                            <Button size="sm" className="gap-1.5" type="button" disabled={write.isPending || estimate.isFetching || estimate.isError || !estimate.data}
+                            <Button pending={write.isPending} pendingLabel="Publishing…" size="sm" className="gap-1.5" type="button" disabled={write.isPending || estimate.isFetching || estimate.isError || !estimate.data}
                                 onClick={() => write.mutate(true)}>
-                                <Send data-icon="inline-start" aria-hidden="true" />{write.isPending ? "Publishing…" : "Publish post"}
+                                <Send data-icon="inline-start" aria-hidden="true" />Publish post
                             </Button>
                         </div>
                     </section>
@@ -310,7 +311,7 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                             }}
                             onDeadlineChange={value => { setDeadlineText(value); setSaved(false); }} />
                         <aside className="flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-sm">
-                            {roles.isPending && <p role="status">Loading audience roles…</p>}
+                            {roles.isPending && <Loading label="Loading audience roles" />}
                             {roles.isError && (
                                 <Alert variant="destructive">
                                     <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -331,8 +332,8 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
                                 {!ready ? (isJob ? "Add company, job title and description." : "Add post text.") : "Select an audience to preview."}
                             </FieldDescription>}
                         <div className="flex flex-wrap gap-2">
-                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" type="button" variant="outline" disabled={write.isPending} onClick={() => write.mutate(false)}>
-                                <Save aria-hidden className="size-4" />{write.isPending ? "Saving…" : "Save draft"}
+                            <Button pending={write.isPending} pendingLabel="Saving…" size="sm" className="gap-1.5 px-2 sm:px-3" type="button" variant="outline" disabled={write.isPending} onClick={() => write.mutate(false)}>
+                                <Save aria-hidden className="size-4" />Save draft
                             </Button>
                             <Button size="sm" className="gap-1.5 px-2 sm:px-3" type="submit" disabled={write.isPending || !ready || !hasAudience}>
                                 <Eye data-icon="inline-start" aria-hidden="true" />Preview and review
@@ -358,7 +359,7 @@ function ApplicationPreview({ selection }: { selection: ApplicationFormSelection
         <details className="rounded-md border p-3">
             <summary className="cursor-pointer text-sm font-medium">Preview application form{form.data && " · " + form.data.definition.title}</summary>
             <div className="mt-4">
-                {form.isPending && <p role="status">Loading application form…</p>}
+                {form.isPending && <Loading label="Loading application form" />}
                 {form.isError && <Alert variant="destructive"><AlertDescription>{requestError(form.error, "Could not load the application form.")}</AlertDescription></Alert>}
                 {form.data && <FormPreview key={id + ":" + version} definition={form.data.definition} />}
             </div>

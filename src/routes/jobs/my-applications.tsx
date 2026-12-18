@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -60,7 +61,7 @@ export function MyApplicationsPage() {
                 <p>Review your submissions and check for questions that need an update.</p>
             </header>
             {user && user.role !== "user" ? <p role="alert">My Applications is available to students.</p> : <>
-                {applications.isPending && <p role="status">Loading applications…</p>}
+                {applications.isPending && <Loading label="Loading applications" />}
                 {applications.isError && <Alert variant="destructive">
                     <AlertDescription>{requestError(applications.error, "Could not load your applications.")}</AlertDescription>
                 </Alert>}
@@ -84,9 +85,9 @@ export function MyApplicationsPage() {
                     ))}
                 </ul>}
                 {applications.hasNextPage && !applications.isRefetchError && (
-                    <Button type="button" variant="outline" className="self-start" disabled={applications.isFetching}
+                    <Button pending={applications.isFetchingNextPage} type="button" variant="outline" className="self-start" disabled={applications.isFetching}
                         onClick={() => void applications.fetchNextPage()}>
-                        {applications.isFetchingNextPage ? "Loading…" : "Load more applications"}
+                        Load more applications
                     </Button>
                 )}
             </>}
@@ -114,7 +115,7 @@ export function MyApplicationHistoryPage() {
                 <Link to={myApplicationsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />My Applications</Link>
             </Button>
             {!available && <p role="alert">Application unavailable.</p>}
-            {available && history.isPending && <p role="status">Loading application history…</p>}
+            {available && history.isPending && <Loading label="Loading application history" />}
             {history.isError && <Alert variant="destructive">
                 <AlertDescription>{requestError(history.error, "Could not load this application.")}</AlertDescription>
             </Alert>}

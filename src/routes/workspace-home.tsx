@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Bell, BriefcaseBusiness, CalendarClock, ClipboardList, FileText, Inbox, KeyRound, RefreshCw, Users, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -40,10 +41,7 @@ function usePreview<T>(path: string, { userId, admin, access }: HomeProps) {
 function PreviewState({ error, retry }: { error: boolean; retry: () => void }) {
     return error ? <div className="flex items-center justify-between gap-2 p-5 text-sm" role="alert">
         Couldn’t load this section.<Button variant="outline" size="sm" onClick={retry}>Retry</Button>
-    </div> : <div role="status" className="p-5">
-        <span className="sr-only">Loading overview…</span>
-        <div className="h-20 rounded-lg bg-muted motion-safe:animate-pulse" />
-    </div>;
+    </div> : <Loading label="Loading overview" />;
 }
 
 function PanelTitle({ title, to }: { title: string; to: string }) {

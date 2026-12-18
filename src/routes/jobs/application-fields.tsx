@@ -1,3 +1,4 @@
+import { Spinner } from "@/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { Link } from "react-router-dom";
@@ -44,7 +45,7 @@ export function ApplicationFields({ details, onNotesChange, onFormChange }: {
                     {items.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
                 <FieldDescription id={id + "-hint"}>
-                    {forms.isPending && "Loading published job application forms…"}
+                    {forms.isPending && <Spinner aria-label="Loading published job application forms" className="inline-block align-middle" />}
                     {forms.isError && "Could not load published job application forms. "}
                     {forms.isSuccess && choices.length === 0 && "No job application forms are published yet. "}
                     {forms.isSuccess && choices.length > 0 && "Choose the form students complete when they apply. "}

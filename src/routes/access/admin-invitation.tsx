@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
@@ -65,7 +66,7 @@ function AdminInvitation({ token, search }: { token: string; search: string }) {
                 ) : loadError ? (
                     <Alert variant="destructive" role="alert"><AlertDescription>{loadError}</AlertDescription></Alert>
                 ) : !invitation ? (
-                    <p role="status">Checking your invitation…</p>
+                    <Loading label="Checking your invitation" />
                 ) : (
                     <>
                         <p className="break-words text-sm">Invitation for <strong>{invitation.email}</strong></p>
@@ -77,9 +78,9 @@ function AdminInvitation({ token, search }: { token: string; search: string }) {
                             </Alert>
                         )}
                         {invitation.enrolled && checkingSession ? (
-                            <p role="status">Checking your session…</p>
+                            <Loading label="Checking your session" />
                         ) : invitation.enrolled && invitedAccount ? (
-                            <Button disabled={accept.isPending} onClick={() => accept.mutate()}>Accept admin invitation</Button>
+                            <Button pending={accept.isPending} disabled={accept.isPending} onClick={() => accept.mutate()}>Accept admin invitation</Button>
                         ) : (
                             <>
                                 {providers?.google && (

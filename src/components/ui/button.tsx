@@ -3,6 +3,7 @@ import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import { renderElement } from "@ui-sdk/react/primitive"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { Spinner } from "./spinner"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
@@ -38,15 +39,26 @@ export interface ButtonProps
   extends React.ComponentPropsWithoutRef<typeof ButtonPrimitive>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
+  pending?: boolean
+  pendingLabel?: string
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild, children, type, ...props }, ref) => {
-    const styled = { ...props, className: cn(buttonVariants({ variant, size, className })), ref }
+  ({ className, variant, size, asChild, children, type, pending, pendingLabel, ...props }, ref) => {
+    const styled = { ...props, className: cn(buttonVariants({ variant, size }), pending && "gap-2", className), ref }
     if (asChild && React.isValidElement(children)) {
       return renderElement("button", styled, children)
     }
-    return <ButtonPrimitive {...styled} type={type ?? "submit"}>{children}</ButtonPrimitive>
+    return (
+      <ButtonPrimitive {...styled} type={type ?? "submit"} aria-busy={pending || props["aria-busy"]}>
+        {pending ? state => (
+          <>
+            <Spinner data-icon="inline-start" aria-hidden="true" />
+            {pendingLabel ?? (typeof children === "function" ? children(state) : children)}
+          </>
+        ) : children}
+      </ButtonPrimitive>
+    )
   }
 )
 Button.displayName = "Button"

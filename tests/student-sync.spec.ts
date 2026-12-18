@@ -43,8 +43,12 @@ test("Super Admin can run a source and review its counts and record rejections",
     await expect(source.getByText("Scheduled every 60 min")).toBeVisible();
     await expect(source.getByText("No runs yet.")).toBeVisible();
     await source.getByRole("button", { name: "Sync now" }).press("Enter");
-    await expect(source.getByRole("button", { name: "Syncing…" })).toBeDisabled();
-    await expect(source.getByText("Sync in progress.")).toBeVisible();
+    const syncing = source.getByRole("button", { name: "Syncing…" });
+    await expect(syncing).toBeDisabled();
+    await expect(syncing).toHaveAttribute("aria-busy", "true");
+    await expect(syncing.locator('svg[data-icon="inline-start"]')).toHaveCount(1);
+    await expect(syncing.locator("svg")).toHaveCSS("animation-name", "spin");
+    await expect(source.getByRole("status")).toHaveText("Sync in progress.");
     finish();
     await expect(source.getByText("Completed with rejections")).toBeVisible();
     await expect(source.getByRole("definition")).toHaveText(["2", "1", "2"]);

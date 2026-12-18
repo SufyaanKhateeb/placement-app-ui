@@ -1,3 +1,4 @@
+import { Spinner } from "@/components/ui/spinner";
 import { Users } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -102,7 +103,7 @@ export function AudienceEstimate({ estimate }: { estimate: ReturnType<typeof use
     );
     return (
         <p role="status" className="workspace-view-enter rounded-lg bg-muted p-3 text-sm font-medium">
-            {estimate.isFetching ? "Estimating recipients…" : estimate.data ? "Estimated delivery to " + recipientLabel(estimate.data.recipientCount) : ""}
+            {estimate.isFetching ? <span className="inline-flex items-center gap-2"><Spinner aria-hidden="true" />Estimating recipients…</span> : estimate.data ? "Estimated delivery to " + recipientLabel(estimate.data.recipientCount) : ""}
         </p>
     );
 }

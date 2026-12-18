@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BadgeCheck, Bookmark, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Eye, ListFilter, Plus, SearchX, SquareStack, Users, X } from "lucide-react";
 import { useState, type ComponentProps } from "react";
@@ -159,7 +160,7 @@ function Builder() {
         save.reset();
     }
     if (catalog.isError) return <p role="alert">Could not load audiences.</p>;
-    if (!catalog.data) return <p role="status">Loading audiences…</p>;
+    if (!catalog.data) return <Loading label="Loading audiences" />;
     const { fields, saved } = catalog.data;
     const total = matches.data?.total ?? 0;
     return <section className="workspace-page">
@@ -213,9 +214,9 @@ function Builder() {
                         <Button type="submit" size="sm" variant="outline" className="flex-1 gap-1.5 sm:flex-none" disabled={matches.isFetching}>
                             <Eye aria-hidden className="size-4" />Preview matches
                         </Button>
-                        <Button type="button" size="sm" className="flex-1 sm:flex-none"
+                        <Button pending={save.isPending} pendingLabel="Saving…" type="button" size="sm" className="flex-1 sm:flex-none"
                             disabled={!name.trim() || !group.rules.length || !matches.isSuccess || !preview || matches.isFetching}
-                            onClick={() => save.mutate()}>{save.isPending ? "Saving…" : id ? "Update audience" : "Save audience"}</Button>
+                            onClick={() => save.mutate()}>{id ? "Update audience" : "Save audience"}</Button>
                     </div>
                 </fieldset>
                 {save.isSuccess && <p className="px-4 pb-4 text-sm text-success" role="status">Audience saved. Changes apply to future posts.</p>}
@@ -232,7 +233,7 @@ function Builder() {
                     <p className="text-xs text-muted-foreground">Only placement-verified users can receive posts.</p>
                 </header>
                 {!preview && <p className="p-6 text-center text-sm text-muted-foreground" role="status">Preview your changes before saving.</p>}
-                {matches.isFetching && <p className="p-4 text-sm" role="status">Finding users…</p>}
+                {matches.isFetching && <Loading label="Finding users" />}
                 {matches.isError && <p className="p-4 text-sm text-destructive" role="alert">{requestError(matches.error, "Could not preview the filter.")}</p>}
                 {preview && matches.data && <>
                     {!total && <div className="grid justify-items-center gap-2 p-8 text-center text-sm">

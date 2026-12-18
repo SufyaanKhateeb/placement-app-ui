@@ -1,3 +1,4 @@
+import { Spinner } from "@/components/ui/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -66,7 +67,7 @@ export function ApprovalSettingsEditor({ formID, settings, disabled, onChange }:
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            {forms.isPending ? "Loading forms…" : forms.isError ? "Could not load follow-up forms." :
+                            {forms.isPending ? <Spinner aria-label="Loading forms" className="inline-block align-middle" /> : forms.isError ? "Could not load follow-up forms." :
                                 targets.length === 0 ? "Publish a form with Require an approval grant enabled to make it selectable." :
                                 "Only published forms that require an approval grant are listed."}
                         </FieldDescription>
@@ -84,7 +85,7 @@ export function ApprovalSettingsEditor({ formID, settings, disabled, onChange }:
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            {roles.isPending ? "Loading roles…" : roles.isError ? "Could not load approval roles." :
+                            {roles.isPending ? <Spinner aria-label="Loading roles" className="inline-block align-middle" /> : roles.isError ? "Could not load approval roles." :
                                 options.length === 0 ? "A Role Manager can make a custom role eligible for approval." :
                                 action.role && !action.roleId ? "This version uses a legacy role key. Select a role when editing the draft." :
                                 action.roleId && !options.some(role => role.id === action.roleId) ?
