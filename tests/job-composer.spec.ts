@@ -380,7 +380,7 @@ test("opening, leaving and previewing a post write nothing before direct publica
     await start.click();
     await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
     await page.getByLabel("Post text").fill("Discard me");
-    await page.getByRole("main").getByRole("link", { name: "Manage posts" }).click();
+    await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Manage posts" }).click();
     await start.click();
     await expect(page.getByLabel("Post text")).toHaveValue("");
     await page.getByLabel("Post text").fill("Campus event");

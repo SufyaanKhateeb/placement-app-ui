@@ -1,6 +1,5 @@
 import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useGetUserQuery } from "@/auth/queryHooks";
@@ -111,9 +110,6 @@ export function MyApplicationHistoryPage() {
     return (
         <section className="workspace-page">
             <PageHeading>{application?.title ?? "Application history"}</PageHeading>
-            <Button variant="ghost" size="sm" className="self-start" asChild>
-                <Link to={myApplicationsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />My Applications</Link>
-            </Button>
             {!available && <p role="alert">Application unavailable.</p>}
             {available && history.isPending && <Loading label="Loading application history" />}
             {history.isError && <Alert variant="destructive">

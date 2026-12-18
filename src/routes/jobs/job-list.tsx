@@ -1,6 +1,6 @@
 import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BriefcaseBusiness, ChevronRight, Megaphone, Plus, Search, Trash2, Users, X } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, Megaphone, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -57,9 +57,6 @@ function PostList({ own = false }: { own?: boolean }) {
         <section className="workspace-page">
             <header className="flex flex-wrap items-center gap-3">
                 <div className="mr-auto">
-                    {own && <Link className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" to={studentJobsPath}>
-                        <ArrowLeft className="size-3.5" aria-hidden />Jobs
-                    </Link>}
                     <h1 className="text-xl font-semibold tracking-tight">{own ? "My posts" : "Manage posts"}</h1>
                     <p className="mt-1 text-sm text-muted-foreground">{own ? "Drafts and published posts you created." : canPublish
                         ? "Create opportunities and announcements for students."
@@ -271,9 +268,6 @@ export function StudentJobPage() {
     }, [id, ready]);
     return (
         <section className="workspace-page">
-            <Button variant="ghost" size="sm" className="w-fit" asChild>
-                <Link to={studentJobsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />Job opportunities</Link>
-            </Button>
             {!valid || job.isError
                 ? <Alert variant="destructive"><AlertDescription>Job opportunity unavailable.</AlertDescription></Alert>
                 : !ready && <Loading label="Loading job opportunity" />}

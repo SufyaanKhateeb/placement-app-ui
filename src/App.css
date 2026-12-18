@@ -7,6 +7,12 @@
     background: var(--workspace);
 }
 
+@media (max-width: 767px) {
+    .workspace-shell:has(.workspace-bar[data-nested="true"]) {
+        grid-template-rows: auto auto minmax(0, 1fr);
+    }
+}
+
 .workspace-main {
     /* Keep absolutely positioned descendants inside the workspace scroll area. */
     position: relative;
@@ -100,7 +106,6 @@
 .workspace-directory,
 .account-page,
 .answer-page,
-.detail-breadcrumb,
 .submission-heading,
 .submission-answers,
 .submission-review {
@@ -314,18 +319,6 @@
 
 .submission-status[data-status="submitted"] {
     @apply text-link;
-}
-
-.detail-breadcrumb {
-    @apply flex min-h-14 items-center gap-2 border-b text-sm text-muted-foreground;
-}
-
-.detail-breadcrumb a {
-    @apply shrink-0 rounded-sm hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
-}
-
-.detail-breadcrumb [aria-current="page"] {
-    @apply truncate font-medium text-foreground;
 }
 
 .submission-detail {
@@ -553,6 +546,10 @@
 
 .workspace-panel {
     @apply min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm;
+}
+
+.applicant-grid {
+    @apply grid min-w-0 items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_10rem_9rem];
 }
 
 .list-row, .dashboard-row, .delivery-row {

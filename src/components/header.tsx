@@ -107,7 +107,7 @@ export default function Header() {
                     </div>
                 </aside>
             )}
-            {user && <WorkspaceBar groups={groups} />}
+            {user && <WorkspaceBar groups={groups} canOpenPost={!!can(permissions.publishJobs)} />}
         </>
     );
 }

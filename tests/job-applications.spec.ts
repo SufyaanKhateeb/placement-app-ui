@@ -73,7 +73,7 @@ for (const width of [1440, 390]) {
         await expect(page.getByText(/Self-reported application recorded on/).locator("time")).toHaveAttribute("datetime", appliedAt);
         await expect(page.getByRole("link", { name: /Update application/ })).toHaveCount(0);
 
-        await page.getByRole("main").getByRole("link", { name: "My Applications" }).press("Enter");
+        await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "My Applications" }).press("Enter");
         await page.getByRole("button", { name: "Load more applications" }).press("Enter");
         await page.getByRole("link", { name: older.title, exact: true }).press("Enter");
         await expect(page.getByText("Earlier saved answer")).toBeVisible();
@@ -167,14 +167,34 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
     await expect(page.getByRole("button", { name: "New post" })).toHaveCount(0);
     await page.getByRole("link", { name: "View applicants for Software intern" }).click();
     await expect(page.getByRole("heading", { name: "Applicants", exact: true })).toBeVisible();
+    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(trail.getByRole("link")).toHaveCount(1);
+    await expect(trail.getByRole("link", { name: "Manage posts" })).toHaveAttribute("href", "/admin/jobs");
+    await expect(trail.locator('[aria-current="page"]')).toHaveText("Applicants");
     await expect(page.getByText("asha@example.invalid")).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("1 applicant loaded");
     await page.getByRole("button", { name: "View answers" }).press("Enter");
     await expect(page.getByLabel(/Why this role/)).toHaveValue("I enjoy Go");
     await page.getByRole("button", { name: "Load more applicants" }).click();
     await expect(page.getByRole("list", { name: "Job applicants" }).getByRole("listitem")).toHaveCount(2);
     await expect(page.getByText("dev@example.invalid")).toBeVisible();
     await expect(page.getByRole("button", { name: "Hide answers" })).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await expect(page.getByRole("button", { name: "Load more applicants" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Hide answers" }).click();
+    await expect(trail).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(trail).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Search applicants" });
+    await search.fill("DEV@");
+    await expect(page.getByText("asha@example.invalid")).toHaveCount(0);
+    await expect(page.getByText("dev@example.invalid")).toBeVisible();
+    await search.fill("absent");
+    await expect(page.getByText("No matching applicants.")).toBeVisible();
+    await search.clear();
+    await trail.getByRole("link", { name: "Manage posts" }).click();
+    await expect(page.getByRole("heading", { name: "Manage posts" })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
@@ -222,6 +242,7 @@ for (const width of [1440, 390]) {
         await expect(card.getByText("Prepare your CV.")).toBeVisible();
         await apply.press("Enter");
         await expect(page).toHaveURL(/\/jobs\/31\/application$/);
+        await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Opportunity" })).toHaveAttribute("href", "/jobs/31");
         await expect(page.getByRole("heading", { name: "Company questions" })).toBeVisible();
         await expect(page.getByText("Software intern · Northstar")).toBeVisible();
         expect(submissions).toBe(0);
@@ -238,7 +259,7 @@ for (const width of [1440, 390]) {
         await expect(receipt.locator("time")).toHaveAttribute("datetime", appliedAt);
         await expect(answer).toHaveValue("I enjoy Go");
         await expect(submit).toHaveCount(0);
-        await page.getByRole("link", { name: "Job opportunities" }).press("Enter");
+        await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Jobs", exact: true }).press("Enter");
         await expect(card.getByRole("status")).toContainText("Application recorded");
         expect(submissions).toBe(1);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -314,7 +335,7 @@ for (const width of [1440, 390]) {
             .toHaveAttribute("datetime", appliedAt);
         await expect(question).toBeDisabled();
 
-        const back = page.getByRole("link", { name: "Job opportunities" });
+        const back = page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Jobs", exact: true });
         await back.press("Enter");
         await expect(page.getByRole("article").filter({ hasText: newerJob.title })).toBeVisible();
         await expect(pending).toHaveCount(0);
