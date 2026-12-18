@@ -2,7 +2,7 @@ import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Eye, Save, Send, Users } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
@@ -59,13 +59,19 @@ function editableDraft(job: AdminJob): JobDraft {
     };
 }
 
+const emptyPost: AdminJob = {
+    id: 0, revision: 0, applicationRevision: 0, recipientCount: 0, kind: "post",
+    location: "", company: "", title: "", description: "", requirements: "", contact: "", applicationInstructions: "",
+};
+
 export function AdminJobComposerPage() {
     const { id } = useParams();
-    const jobID = Number(id);
+    const jobID = id === "new" ? 0 : Number(id);
+    const location = useLocation();
     return (
         <PermissionGuard permission={permissions.publishJobs} admin>
-            {Number.isSafeInteger(jobID) && jobID > 0 ? <LoadComposer key={jobID} id={jobID} /> : (
-                <section className="workspace-page"><h1>Job opportunity unavailable</h1><Link to={manageJobsPath}>Manage jobs</Link></section>
+            {Number.isSafeInteger(jobID) && (id === "new" || jobID > 0) ? <LoadComposer key={location.state?.composerKey ?? location.key} id={jobID} /> : (
+                <section className="workspace-page"><h1>Job opportunity unavailable</h1><Link to={manageJobsPath}>Manage posts</Link></section>
             )}
         </PermissionGuard>
     );
@@ -74,14 +80,16 @@ export function AdminJobComposerPage() {
 function LoadComposer({ id }: { id: number }) {
     const job = useQuery({
         queryKey: jobDetailKey(id),
+        enabled: id !== 0,
         queryFn: async ({ signal }) => (await api.get<AdminJob>(adminJobPath(id), { signal })).data,
         retry: false,
     });
+    if (!id) return <JobComposer initialJob={emptyPost} />;
     if (job.data) return <JobComposer initialJob={job.data} />;
 
     return (
         <section className="workspace-page">
-            <Link className="w-fit text-sm text-link hover:underline" to={manageJobsPath}>Manage jobs</Link>
+            <Link className="w-fit text-sm text-link hover:underline" to={manageJobsPath}>Manage posts</Link>
             {job.isPending && <Loading label="Loading job opportunity" />}
             {job.isError && <Alert variant="destructive"><AlertDescription>{requestError(job.error, "Could not load the job opportunity.")}</AlertDescription></Alert>}
         </section>
@@ -90,6 +98,8 @@ function LoadComposer({ id }: { id: number }) {
 
 function JobComposer({ initialJob }: { initialJob: AdminJob }) {
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
+    const location = useLocation();
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
     const [job, setJob] = useState(initialJob);
     const [draft, setDraft] = useState(() => editableDraft(initialJob));
@@ -139,10 +149,14 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         setJob(next);
         queryClient.setQueryData(jobDetailKey(next.id), next);
         void queryClient.invalidateQueries({ queryKey: adminJobsKey });
+        void queryClient.invalidateQueries({ queryKey: ["home", manageJobsPath] });
     }
 
     const write = useMutation({
         mutationFn: async (publish: boolean) => {
+            if (!job.id) {
+                return (await api.post<AdminJob>(manageJobsPath, publish ? { ...preview, audience } : preview)).data;
+            }
             const savedDraft = editableDraft(job);
             const changed = Object.keys(savedDraft).some(key => {
                 const field = key as keyof JobDraft;
@@ -163,6 +177,10 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
             setDraft(editableDraft(next));
             setDeadlineText(toLocalDateTime(next.deadline));
             setSaved(!next.publishedAt);
+            if (!job.id) {
+                // Preserve the current audience and editor state when the server assigns an ID.
+                navigate(adminJobPath(next.id), { replace: true, state: { composerKey: location.key } });
+            }
         },
     });
 
@@ -209,14 +227,14 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <Link className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" to={manageJobsPath}>
-                        <ArrowLeft className="size-3.5" aria-hidden />Manage jobs
+                        <ArrowLeft className="size-3.5" aria-hidden />Manage posts
                     </Link>
                     <div className="flex items-center gap-2.5">
                         <h1 tabIndex={-1} ref={stepHeading} className="text-xl font-semibold tracking-tight outline-none">
                             {job.publishedAt ? "Post published" : reviewing ? "Review post" : "Compose post"}
                         </h1>
                         <Badge variant="outline" className={job.publishedAt ? "text-success" : "text-muted-foreground"}>
-                            {job.publishedAt ? "Published" : "Draft"}
+                            {job.publishedAt ? "Published" : job.id ? "Draft" : "Unsaved"}
                         </Badge>
                     </div>
                 </div>

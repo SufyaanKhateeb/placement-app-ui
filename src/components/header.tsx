@@ -44,7 +44,7 @@ export default function Header() {
         { to: myApplicationsPath, label: "My Applications", icon: ClipboardList },
     );
     if (user?.role === "admin" && (can(permissions.publishJobs) || can(permissions.viewApplicants))) {
-        management.push({ to: manageJobsPath, label: "Manage jobs", icon: BriefcaseBusiness, end: pathname.startsWith(audiencesPath) });
+        management.push({ to: manageJobsPath, label: "Manage posts", icon: BriefcaseBusiness, end: pathname.startsWith(audiencesPath) });
         if (can(permissions.publishJobs)) management.push({ to: audiencesPath, label: "Audiences", icon: Users });
     }
     if (can(permissions.manageForms)) management.push({ to: "/admin/forms", label: "Manage forms", icon: ClipboardList });

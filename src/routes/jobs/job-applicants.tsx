@@ -19,7 +19,7 @@ export function JobApplicantsPage() {
         <PermissionGuard permission={permissions.viewApplicants} admin>
             <section className="workspace-page">
                 <Button variant="ghost" size="sm" asChild className="self-start">
-                    <Link to={manageJobsPath}>Manage jobs</Link>
+                    <Link to={manageJobsPath}>Manage posts</Link>
                 </Button>
                 <header className="page-intro"><h1>Applicants</h1><p>Review application dates and submitted answers.</p></header>
                 {Number.isSafeInteger(jobID) && jobID > 0

@@ -82,7 +82,7 @@ function PublicHome() {
     }
     const steps = coordinator ? [
         ["Choose your audience", "Preview the students who match your criteria before publishing."],
-        ["Check delivery", "See how many students received each opening in Manage jobs."],
+        ["Check delivery", "See how many students received each opening in Manage posts."],
         ["Review applicants", "Check who applied and decide whether a reminder would help."],
     ] : [
         ["Explore jobs", "See the roles your college shared with you and check the requirements."],

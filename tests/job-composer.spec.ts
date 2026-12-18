@@ -46,8 +46,10 @@ for (const scenario of [
                     role: "admin", permissions: ["jobs.publish"], verified: false } });
             } else if (path.endsWith("/admin/jobs")) {
                 if (route.request().method() === "POST") {
-                    expect(route.request().postDataJSON()).toEqual({ kind: "post" });
-                    posting = { ...posting, kind: "post", company: "", title: "", description: "" };
+                    const input = route.request().postDataJSON();
+                    expect(input).toMatchObject({ kind: blank ? "post" : "job", description: postText });
+                    expect(input).not.toHaveProperty("audience");
+                    posting = { ...posting, ...input };
                     await route.fulfill({ status: 201, json: posting });
                 } else {
                     await route.fulfill({ json: { items: [posting] } });
@@ -119,6 +121,7 @@ for (const scenario of [
         if (!blank) await page.getByLabel("Source email domain").fill("Northstar.Example");
         await page.getByRole("button", { name: "Save draft" }).click();
         await expect(page.getByText("Draft saved.")).toBeVisible();
+        await expect(page).toHaveURL(/admin\/jobs\/31$/);
         await page.reload();
         if (scenario.name === "combined") {
             await expect(page.getByLabel("Minimum CGPA")).toHaveValue("7.5");
@@ -353,3 +356,74 @@ test("student feed rechecks access before showing cached jobs and blocks the com
     await page.goto("/admin/jobs/31");
     await expect(page.getByRole("heading", { name: "Access required" })).toBeVisible();
 });
+
+test("opening, leaving and previewing a post write nothing before direct publication", async ({ page }) => {
+    const writes: unknown[] = [];
+    await page.route("**/api/v1/**", async route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith("/renewals") || path.endsWith("/users/me")) {
+            return route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Admin", email: "admin@example.invalid",
+                role: "admin", permissions: ["jobs.publish"], verified: false } });
+        }
+        if (path.endsWith("/audience-preview")) return route.fulfill({ json: { recipientCount: 3 } });
+        if (path.endsWith("/audience-roles")) return route.fulfill({ json: roles });
+        if (path.endsWith("/admin/jobs") && route.request().method() === "GET") return route.fulfill({ json: { items: [] } });
+        if (route.request().method() === "POST") {
+            const body = route.request().postDataJSON();
+            writes.push(body);
+            return route.fulfill({ status: 201, json: { ...draft, ...body, publishedAt: "2030-01-01T12:00:00Z", recipientCount: 3 } });
+        }
+        return route.fulfill({ status: 404 });
+    });
+    await page.goto("/admin/jobs");
+    const start = page.getByRole("button", { name: "New post" });
+    await start.click();
+    await expect(page.getByText("Unsaved", { exact: true })).toBeVisible();
+    await page.getByLabel("Post text").fill("Discard me");
+    await page.getByRole("main").getByRole("link", { name: "Manage posts" }).click();
+    await start.click();
+    await expect(page.getByLabel("Post text")).toHaveValue("");
+    await page.getByLabel("Post text").fill("Campus event");
+    await page.getByRole("checkbox", { name: "All verified users" }).check();
+    await page.getByRole("button", { name: "Preview and review" }).click();
+    const publish = page.getByRole("button", { name: "Publish post" });
+    await expect(publish).toBeEnabled();
+    expect(writes).toEqual([]);
+    await publish.click();
+    await expect(page.getByRole("heading", { name: "Post published" })).toBeVisible();
+    expect(writes).toEqual([expect.objectContaining({ description: "Campus event", audience: { verifiedUsers: true, roleIds: [] } })]);
+});
+
+for (const admin of [true, false]) {
+    test(`confirm deletion in ${admin ? "Manage posts" : "My posts"}`, async ({ page }) => {
+        const path = admin ? "/admin/jobs" : "/my-posts";
+        const deleted: string[] = [];
+        await page.route("**/api/v1/**", async route => {
+            const url = new URL(route.request().url()).pathname;
+            if (url.endsWith("/renewals") || url.endsWith("/users/me")) {
+                return route.fulfill({ json: { id: 7, firstName: "Test", lastName: "Author", email: "author@example.invalid",
+                    role: admin ? "admin" : "user", permissions: ["jobs.publish"], verified: true } });
+            }
+            if (route.request().method() === "DELETE") {
+                deleted.push(url);
+                return route.fulfill({ status: 204 });
+            }
+            if (url.endsWith(path)) return route.fulfill({ json: { items: deleted.length ? [] : [{ ...draft, publishedAt: admin ? "2030-01-01T12:00:00Z" : undefined }] } });
+            return route.fulfill({ json: { items: [] } });
+        });
+        await page.goto(admin ? path : "/jobs");
+        if (!admin) {
+            await page.getByRole("link", { name: "My posts" }).click();
+            await expect(page.getByRole("button", { name: "New post" })).toHaveCount(0);
+        }
+        const remove = page.getByRole("button", { name: "Delete Software intern" });
+        await remove.click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        expect(deleted).toEqual([]);
+        await remove.click();
+        await dialog.getByRole("button", { name: "Delete" }).click();
+        await expect(page.getByText("No posts yet")).toBeVisible();
+        expect(deleted).toEqual(["/api/v1" + path + "/31"]);
+    });
+}
