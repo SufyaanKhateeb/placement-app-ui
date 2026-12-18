@@ -226,7 +226,15 @@ test("sidebar keeps theme choices inside the account menu in both widths", async
     };
     const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" }).locator("svg");
     const avatar = account.getByText("SA", { exact: true });
-    expect(await center(avatar)).toBe(await center(home));
+    const checkInset = async () => {
+        const button = (await account.boundingBox())!;
+        const icon = (await avatar.boundingBox())!;
+        expect(icon.x - button.x).toBe(6);
+        expect(icon.y - button.y).toBe(6);
+        expect(button.y + button.height - icon.y - icon.height).toBe(6);
+        expect(await center(avatar)).toBe(await center(home));
+    };
+    await checkInset();
     await account.press("Enter");
     await expect(menu.getByText(name)).toBeVisible();
     await expect(menu.getByText("sam@example.invalid")).toBeVisible();
@@ -240,7 +248,7 @@ test("sidebar keeps theme choices inside the account menu in both widths", async
     await expect(menu).toBeHidden();
     await page.getByRole("button", { name: "Collapse sidebar" }).press("Enter");
     await expect(page.locator(".workspace-rail")).toHaveCSS("width", "60px");
-    expect(await center(avatar)).toBe(await center(home));
+    await checkInset();
     await expect(theme).toHaveCount(0);
     await account.press("Enter");
     await expect(menu).toBeInViewport();
