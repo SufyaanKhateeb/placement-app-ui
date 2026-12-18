@@ -1,3 +1,4 @@
+import { ChevronsUpDown, ClipboardList, FileText, LogOut, UserRound } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { setIsAuthenticated } from "@/auth/auth-actions";
@@ -16,7 +17,7 @@ import {
     DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-export default function ProfileButton({ expanded = false }: { expanded?: boolean }) {
+export default function ProfileButton({ sidebar = false }: { sidebar?: boolean }) {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
@@ -37,32 +38,56 @@ export default function ProfileButton({ expanded = false }: { expanded?: boolean
     if (!user) return null;
 
     const initials = (user.firstName.charAt(0) + user.lastName.charAt(0)).toUpperCase();
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
+    const avatar = (
+        <Avatar className="size-8 rounded-lg" aria-hidden="true">
+            <AvatarFallback className="rounded-lg bg-link/10 text-xs font-semibold text-link">{initials || <UserRound className="size-4" />}</AvatarFallback>
+        </Avatar>
+    );
+
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className={expanded ? "min-w-0 flex-1 justify-start gap-2 px-1" : undefined} />} aria-label="Account menu">
-                <Avatar className="size-8"><AvatarFallback>{initials || "?"}</AvatarFallback></Avatar>
-                {expanded && <span className="min-w-0 text-left">
-                    <span className="block truncate text-xs font-semibold">{user.firstName} {user.lastName}</span>
-                    <span className="block text-xs text-muted-foreground">{user.role === "admin" ? "Admin" : "Student"}</span>
+            <DropdownMenuTrigger
+                render={<Button variant="ghost" size="icon" className={sidebar ? "h-12" : undefined} />}
+                aria-label="Account menu" aria-description={name} title={name}>
+                {avatar}
+                {sidebar && <span className="rail-footer-label">
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium leading-5">{name}</span>
+                        <span className="block text-xs leading-4 text-muted-foreground">{user.role === "admin" ? "Admin" : "Student"}</span>
+                    </span>
+                    <ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </span>}
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
-                <div className="px-2 py-1.5 text-sm font-semibold [overflow-wrap:anywhere]">{user.email}</div>
+            <DropdownMenuContent side={sidebar ? "right" : "bottom"} align="end" sideOffset={sidebar ? 12 : 8} className="w-64 rounded-xl p-1.5">
+                <div className="flex items-center gap-2 px-2 py-2">
+                    {avatar}
+                    <div className="min-w-0 [overflow-wrap:anywhere]">
+                        <div className="text-sm font-medium">{name}</div>
+                        <div className="text-xs text-muted-foreground">{user.email}</div>
+                    </div>
+                </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
+                    <DropdownMenuLinkItem className="gap-2 px-2 py-2" render={<Link to={user.role === "admin" ? "/admin" : "/account"} />}>
+                        <UserRound aria-hidden className="size-4" />{user.role === "admin" ? "Admin account" : "Account"}
+                    </DropdownMenuLinkItem>
                     {user.permissions.includes(permissions.browseForms) && (
-                        <DropdownMenuLinkItem render={<Link to="/forms" />}>Forms</DropdownMenuLinkItem>
+                        <DropdownMenuLinkItem className="gap-2 px-2 py-2" render={<Link to="/forms" />}>
+                            <FileText aria-hidden className="size-4" />Forms
+                        </DropdownMenuLinkItem>
                     )}
                     {user.permissions.includes(permissions.manageForms) && (
-                        <DropdownMenuLinkItem render={<Link to="/admin/forms" />}>Manage forms</DropdownMenuLinkItem>
+                        <DropdownMenuLinkItem className="gap-2 px-2 py-2" render={<Link to="/admin/forms" />}>
+                            <ClipboardList aria-hidden className="size-4" />Manage forms
+                        </DropdownMenuLinkItem>
                     )}
-                    <DropdownMenuLinkItem render={<Link to={user.role === "admin" ? "/admin" : "/account"} />}>
-                        {user.role === "admin" ? "Admin account" : "Account"}
-                    </DropdownMenuLinkItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    <DropdownMenuItem disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</DropdownMenuItem>
+                    <DropdownMenuItem className="gap-2 px-2 py-2" disabled={logout.isPending} onClick={() => logout.mutate()}>
+                        <LogOut aria-hidden className="size-4" />Sign out
+                    </DropdownMenuItem>
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>
