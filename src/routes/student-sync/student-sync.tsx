@@ -73,7 +73,7 @@ function StudentSync() {
     });
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <header className="page-intro"><h1>Student data sync</h1><p>Check the latest sync for each source before starting a new run.</p></header>
             {sources.isPending && <Loading label="Loading student data sources" />}
             {sources.isError && (

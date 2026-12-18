@@ -167,7 +167,7 @@ export function StudentJobsPage() {
     const items = ready ? jobs.data.pages.flatMap(page => page.items) : [];
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <header className="page-intro">
                 <h1>Job opportunities</h1>
                 <p>Explore roles and announcements shared by your college.</p>
@@ -226,7 +226,7 @@ export function StudentJobPage() {
         if (ready) heading.current?.focus();
     }, [id, ready]);
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <Button variant="ghost" size="sm" className="w-fit" asChild>
                 <Link to={studentJobsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />Job opportunities</Link>
             </Button>

@@ -1,15 +1,14 @@
 import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BadgeCheck, Bookmark, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Eye, ListFilter, Plus, SearchX, SquareStack, Users, X } from "lucide-react";
+import { BadgeCheck, Bookmark, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Eye, ListFilter, Plus, SearchX, SquareStack, Users, X } from "lucide-react";
 import { useState, type ComponentProps } from "react";
-import { Link } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api } from "@/config/api";
 import { requestError } from "@/routes/forms/api";
-import { audiencesPath, manageJobsPath, useAudiences, type Fields, type Rule, type SavedAudience } from "./api";
+import { audiencesPath, useAudiences, type Fields, type Rule, type SavedAudience } from "./api";
 
 type Group = Extract<Rule, { join: string }>;
 type Match = { id: number; firstname: string; lastname: string; email: string; verified: boolean };
@@ -159,16 +158,13 @@ function Builder() {
         setPreview(next);
         save.reset();
     }
-    if (catalog.isError) return <p role="alert">Could not load audiences.</p>;
+    if (catalog.isError) return <p className="workspace-page" role="alert">Could not load audiences.</p>;
     if (!catalog.data) return <Loading label="Loading audiences" />;
     const { fields, saved } = catalog.data;
     const total = matches.data?.total ?? 0;
     return <section className="workspace-page">
         <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <Link className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" to={manageJobsPath}>
-                    <ArrowLeft aria-hidden className="size-3.5" />Manage jobs
-                </Link>
                 <h1 className="text-xl font-semibold tracking-tight">Audience Builder</h1>
                 <p className="mt-1 text-sm text-muted-foreground">Save a filter to reach everyone who matches it when you publish.</p>
             </div>

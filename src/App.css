@@ -1,4 +1,5 @@
 .workspace-shell {
+    --workspace-inset: 1rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -92,8 +93,35 @@
     @apply text-link;
 }
 
-.workspace-page {
-    @apply mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6;
+/* Keep the route edges aligned with the desktop breadcrumb and mobile header. */
+.workspace-bar,
+.workspace-shell[data-workspace="true"] .workspace-topbar > div,
+.workspace-page,
+.workspace-directory,
+.account-page,
+.answer-page,
+.detail-breadcrumb,
+.submission-heading,
+.submission-answers,
+.submission-review {
+    padding-inline: var(--workspace-inset);
+}
+
+.workspace-page, .account-page, .workspace-directory, .answer-page {
+    @apply flex w-full min-w-0 flex-col gap-5 py-6;
+}
+
+.workspace-directory, .answer-page {
+    @apply gap-4;
+}
+
+.workspace-shell[data-workspace="true"] .workspace-error {
+    @apply items-start py-6;
+    padding-inline: var(--workspace-inset);
+}
+
+.workspace-shell[data-workspace="true"] .auth-panel {
+    @apply m-0 max-w-none;
 }
 
 .auth-panel {
@@ -124,10 +152,6 @@
     @apply bg-card font-semibold text-foreground shadow-sm;
 }
 
-.account-page {
-    @apply mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-8 sm:py-8;
-}
-
 .account-heading {
     @apply flex flex-wrap items-center justify-between gap-3;
 }
@@ -156,10 +180,6 @@
     @apply grid gap-3 p-4 sm:p-5;
 }
 
-.answer-page {
-    @apply mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-8 pt-4 sm:px-7 sm:pt-6;
-}
-
 .answer-card {
     @apply rounded-xl border bg-card px-4 py-5 shadow-sm sm:px-6 sm:py-6;
 }
@@ -175,10 +195,6 @@
 
 .answer-form-actions {
     @apply flex flex-col gap-3;
-}
-
-.workspace-directory {
-    @apply mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6;
 }
 
 .directory-heading {
@@ -301,7 +317,7 @@
 }
 
 .detail-breadcrumb {
-    @apply flex min-h-14 items-center gap-2 border-b px-5 text-sm text-muted-foreground sm:px-8;
+    @apply flex min-h-14 items-center gap-2 border-b text-sm text-muted-foreground;
 }
 
 .detail-breadcrumb a {
@@ -317,7 +333,7 @@
 }
 
 .submission-heading {
-    @apply border-b px-5 py-5 sm:px-8 sm:py-6;
+    @apply border-b py-5 sm:py-6;
 }
 
 .submission-heading .submission-status {
@@ -329,7 +345,7 @@
 }
 
 .submission-answers {
-    @apply min-w-0 px-5 py-5 sm:px-8;
+    @apply min-w-0 py-5;
 }
 
 .submission-answer {
@@ -337,7 +353,7 @@
 }
 
 .submission-review {
-    @apply flex min-w-0 flex-col gap-4 border-t bg-muted/30 px-5 py-5 sm:px-6;
+    @apply flex min-w-0 flex-col gap-4 border-t bg-muted/30 py-5;
 }
 
 .forms-directory .directory-toolbar {
@@ -478,6 +494,7 @@
 
 @media (min-width: 768px) {
     .workspace-shell[data-workspace="true"] {
+        --workspace-inset: 1.25rem;
         grid-template-columns: auto minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
     }
@@ -508,7 +525,7 @@
     .workspace-rail { grid-row: 1 / -1; }
 
     .workspace-bar {
-        @apply mr-2 mt-2 h-14 rounded-t-xl border bg-background px-5;
+        @apply mr-2 mt-2 h-14 rounded-t-xl border bg-background;
     }
 
 }

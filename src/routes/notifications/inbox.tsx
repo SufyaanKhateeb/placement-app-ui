@@ -42,7 +42,7 @@ export function NotificationsPage() {
     }, []);
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <header className="page-intro">
                 <h1 ref={heading} tabIndex={-1}>Notifications</h1>
                 <p>Open an update to go directly to the related work.</p>

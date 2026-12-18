@@ -55,7 +55,7 @@ export function MyApplicationsPage() {
     const items = applications.data?.pages.flatMap(page => page.items) ?? [];
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <header className="page-intro">
                 <PageHeading>My Applications</PageHeading>
                 <p>Review your submissions and check for questions that need an update.</p>
@@ -109,7 +109,7 @@ export function MyApplicationHistoryPage() {
     const application = history.isSuccess ? history.data : undefined;
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <PageHeading>{application?.title ?? "Application history"}</PageHeading>
             <Button variant="ghost" size="sm" className="self-start" asChild>
                 <Link to={myApplicationsPath}><ArrowLeft data-icon="inline-start" aria-hidden="true" />My Applications</Link>

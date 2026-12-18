@@ -17,7 +17,7 @@ export function JobApplicantsPage() {
     const jobID = Number(id);
     return (
         <PermissionGuard permission={permissions.viewApplicants} admin>
-            <section className="workspace-page mx-auto max-w-4xl">
+            <section className="workspace-page">
                 <Button variant="ghost" size="sm" asChild className="self-start">
                     <Link to={manageJobsPath}>Manage jobs</Link>
                 </Button>
