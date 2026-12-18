@@ -5,6 +5,7 @@ import { setIsAuthenticated } from "@/auth/auth-actions";
 import { permissions } from "@/auth/permissions";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { useLogoutMutation } from "@/routes/logout/queryHooks";
+import { ThemeOptions } from "./mode-toggle";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { Button } from "./ui/button";
 import {
@@ -84,6 +85,10 @@ export default function ProfileButton({ sidebar = false }: { sidebar?: boolean }
                     )}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                {sidebar && <>
+                    <ThemeOptions compact />
+                    <DropdownMenuSeparator />
+                </>}
                 <DropdownMenuGroup>
                     <DropdownMenuItem className="gap-2 px-2 py-2" disabled={logout.isPending} onClick={() => logout.mutate()}>
                         <LogOut aria-hidden className="size-4" />Sign out
