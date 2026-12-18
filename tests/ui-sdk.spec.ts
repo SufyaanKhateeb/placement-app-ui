@@ -205,3 +205,52 @@ test("account and theme dropdowns stay in the viewport and support keyboard acti
     await expect(page).toHaveURL(/\/$/);
     await expect(account).toHaveCount(0);
 });
+
+test("sidebar account and theme controls stay aligned and usable in both widths", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    const name = "Sam Alexander-Narayanan";
+    await page.route("**/api/v1/**", route => route.fulfill({ json: route.request().url().endsWith("/users/me")
+        ? { id: 17, firstName: "Sam", lastName: "Alexander-Narayanan", email: "sam@example.invalid",
+            role: "admin", permissions: ["forms.manage"], verified: true }
+        : { count: 0 } }));
+    await page.goto("/");
+    const account = page.getByRole("button", { name: "Account menu" });
+    const theme = page.getByRole("button", { name: "Toggle theme" });
+    const menu = page.getByRole("menu");
+    await expect(account).toContainText(name);
+    await expect(theme).toContainText("System");
+    const center = async (locator: typeof account) => {
+        const box = (await locator.boundingBox())!;
+        return box.x + box.width / 2;
+    };
+    const home = page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" }).locator("svg");
+    const avatar = account.getByText("SA", { exact: true });
+    const themeIcon = theme.locator("svg").first();
+    expect(await center(avatar)).toBe(await center(home));
+    expect(await center(themeIcon)).toBe(await center(home));
+    await account.press("Enter");
+    await expect(menu.getByText(name)).toBeVisible();
+    await expect(menu.getByText("sam@example.invalid")).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Manage forms" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(account).toBeFocused();
+    await theme.press("Enter");
+    await expect(menu.getByRole("menuitem", { name: "System" })).toHaveAttribute("aria-current", "true");
+    await menu.getByRole("menuitem", { name: "Dark" }).press("Enter");
+    await expect(theme).toContainText("Dark");
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(menu).toBeHidden();
+    await page.getByRole("button", { name: "Collapse sidebar" }).press("Enter");
+    await expect(page.locator(".workspace-rail")).toHaveCSS("width", "60px");
+    expect(await center(avatar)).toBe(await center(home));
+    expect(await center(themeIcon)).toBe(await center(home));
+    for (const trigger of [theme, account]) {
+        const bounds = (await trigger.boundingBox())!;
+        expect(bounds.x + bounds.width / 2).toBe(30);
+        await trigger.press("Enter");
+        await expect(menu).toBeInViewport();
+        await page.keyboard.press("Escape");
+        await expect(trigger).toBeFocused();
+    }
+});

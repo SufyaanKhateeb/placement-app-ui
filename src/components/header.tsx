@@ -102,9 +102,9 @@ export default function Header() {
                         </Button>
                     </div>
                     <WorkspaceNav groups={groups} collapsed={collapsed} />
-                    <div className="rail-footer relative mt-3 flex shrink-0 border-t pt-2">
-                        <ProfileButton expanded />
-                        <div className="rail-theme absolute bottom-0"><ModeToggle /></div>
+                    <div className="rail-footer mt-3 grid shrink-0 grid-cols-1 gap-1 border-t pt-2">
+                        <ModeToggle sidebar />
+                        <ProfileButton sidebar />
                     </div>
                 </aside>
             )}
