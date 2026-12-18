@@ -55,7 +55,7 @@ function AdminInvitation({ token, search }: { token: string; search: string }) {
     const signIn = "/login?" + new URLSearchParams({ from: "/admin/invitation" }).toString();
 
     return (
-        <div className="flex flex-1 px-4 py-8">
+        <div className="workspace-page flex-1">
             <section className="auth-panel">
                 <h1 className="text-2xl font-semibold tracking-tight">Admin invitation</h1>
                 {accept.isSuccess ? (

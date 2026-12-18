@@ -80,7 +80,7 @@ function LoadComposer({ id }: { id: number }) {
     if (job.data) return <JobComposer initialJob={job.data} />;
 
     return (
-        <section className="workspace-page mx-auto max-w-3xl">
+        <section className="workspace-page">
             <Link className="w-fit text-sm text-link hover:underline" to={manageJobsPath}>Manage jobs</Link>
             {job.isPending && <Loading label="Loading job opportunity" />}
             {job.isError && <Alert variant="destructive"><AlertDescription>{requestError(job.error, "Could not load the job opportunity.")}</AlertDescription></Alert>}

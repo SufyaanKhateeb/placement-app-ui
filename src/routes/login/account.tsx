@@ -54,7 +54,7 @@ export function AccountPage({ admin = false }: { admin?: boolean }) {
     if (!admin && user.role === "admin") return <Navigate to="/admin" replace />;
     if (admin && user.role !== "admin") {
         return (
-            <section className="mx-auto max-w-md px-6 py-12">
+            <section className="workspace-page items-start">
                 <h1 className="text-xl font-semibold">Admin access required</h1>
                 <Button className="mt-4" variant="outline" asChild><Link to="/admin/login">Sign in as admin</Link></Button>
             </section>

@@ -151,3 +151,45 @@ test("signed-in navigation uses the favicon and primary actions maintain contras
     await expect(logo).toHaveAttribute("src", favicon);
     await expect(logo).toHaveCSS("width", "22px");
 });
+
+for (const role of ["admin", "user"]) {
+    test(role + " page edges follow the workspace breadcrumb and mobile header", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.route("**/api/v1/**", route => {
+            const path = new URL(route.request().url()).pathname;
+            if (path.endsWith("/users/me")) return route.fulfill({ json: {
+                id: 27, firstName: "Test", lastName: "Student", email: "student@example.invalid",
+                role, permissions: role === "admin" ? ["forms.manage", "submissions.review", "jobs.publish", "jobs.applicants.view", "students.sync"] : ["forms.browse"], verified: true,
+            } });
+            if (path.endsWith("/admin/submissions/1")) return route.fulfill({ json: {
+                id: 1, revision: 1, version: 1, status: "submitted", definition: { title: "Profile", fields: [] },
+                values: {}, userEmail: "student@example.invalid", submittedAt: "2026-12-01T00:00:00Z",
+            } });
+            if (path.endsWith("/admin/student-sync")) return route.fulfill({ json: [] });
+            if (path.endsWith("/forms")) return route.fulfill({ json: [] });
+            if (path.endsWith("/forms/1")) return route.fulfill({ json: { id: 1, version: 1, definition: { title: "Profile", fields: [] } } });
+            return route.fulfill({ json: { items: [], count: 0 } });
+        });
+        const paths = role === "admin"
+            ? ["/admin", "/admin/forms", "/admin/submissions", "/admin/submissions/1", "/admin/jobs", "/admin/jobs/1/applicants", "/admin/student-sync"]
+            : ["/", "/jobs", "/my-applications", "/notifications", "/forms", "/account", "/forms/1"];
+        for (const path of paths) {
+            await page.setViewportSize({ width: 1600, height: 900 });
+            await page.goto(path);
+            const content = page.locator(".workspace-page, .workspace-directory, .account-page, .answer-page, .submission-heading").first();
+            await expect(content).toBeVisible();
+            for (const width of [1600, 1024, 680, 390]) {
+                await page.setViewportSize({ width, height: 860 });
+                if (width === 1024) await page.getByRole("button", { name: "Collapse sidebar" }).click();
+                const reference = page.locator(width >= 768 ? ".workspace-bar" : ".workspace-topbar > div");
+                const edges = (locator: typeof content) => locator.evaluate(element => {
+                    const rect = element.getBoundingClientRect();
+                    const style = getComputedStyle(element);
+                    return [rect.left + element.clientLeft + parseFloat(style.paddingLeft),
+                        rect.left + element.clientLeft + element.clientWidth - parseFloat(style.paddingRight)];
+                });
+                expect(await edges(content), path + " at " + width).toEqual(await edges(reference));
+            }
+        }
+    });
+}

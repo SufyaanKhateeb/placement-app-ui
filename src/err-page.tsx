@@ -5,7 +5,7 @@ export default function ErrorPage() {
     const error = useRouteError() as ErrorResponse;
 
     return (
-        <div className="w-full flex flex-col justify-center items-center bg-background">
+        <div className="workspace-error w-full flex flex-col justify-center items-center bg-background">
             {!!error?.status && <h1 className="text-6xl font-bold mb-4">{error.status}</h1>}
             <h1 className="text-4xl mb-4">Oops!</h1>
             <p className="text-xl mb-8">Sorry, an unexpected error has occurred.</p>

@@ -13,7 +13,7 @@ The browser inspection established which regions persisted across desktop views.
 
 ## Placement App visual system
 
-Use a 192px navigation rail that collapses to 60px on authenticated desktop views, with the workspace brand at the top and account and theme controls at the bottom. The content pane sits next to it with an 8px inset on the outer edges. The public layout and mobile workspace use a top bar. The mobile navigation opens in a sheet built on UI SDK Dialog.
+Use a 192px navigation rail that collapses to 60px on authenticated desktop views, with the workspace brand at the top and account and theme controls at the bottom. The content pane sits next to it with an 8px inset on the outer edges. The public layout and mobile workspace use a top bar. Use the shared workspace inset for page edges and the breadcrumb, 20px on desktop and 16px on mobile. Keep signed-in page containers full width. The mobile navigation opens in a sheet built on UI SDK Dialog.
 
 Group destinations under Workspace, Management and Settings, following the [shadcn sidebar blocks](https://ui.shadcn.com/blocks/sidebar). Keep permission checks and link order identical in the mobile drawer and desktop rail. The footer contains one account button. Align its avatar with the navigation icons. Show the full name, email and compact theme choices inside the account menu.
 

@@ -112,7 +112,7 @@ function SubmissionDetail({ id }: { id: string }) {
                 <span aria-current="page">Submission #{id}</span>
             </nav>
             {!ready && !query.isError && <Loading label="Loading submission" />}
-            {query.isError && <Alert variant="destructive" className="mx-5 my-4 w-auto"><AlertDescription>{requestError(query.error, "Could not load the submission.")}</AlertDescription></Alert>}
+            {query.isError && <Alert variant="destructive" className="mx-[var(--workspace-inset)] my-4 w-auto"><AlertDescription>{requestError(query.error, "Could not load the submission.")}</AlertDescription></Alert>}
             {ready && <ReviewForm key={query.data.revision} review={query.data} onReload={() => void query.refetch()} />}
         </section>
     );

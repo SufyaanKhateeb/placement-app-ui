@@ -117,7 +117,7 @@ function LoadEditor({ id }: { id: string }) {
         refetchOnWindowFocus: false,
     });
     if (form.isPending) return <Loading label="Loading form" />;
-    if (form.isError) return <p className="px-6 py-8" role="alert">{requestError(form.error, "Could not load form.")}</p>;
+    if (form.isError) return <p className="workspace-page" role="alert">{requestError(form.error, "Could not load form.")}</p>;
     return <FormEditor initialForm={form.data} />;
 }
 
@@ -281,7 +281,7 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                 </Alert>
             )}
             {showingPreview && current && (
-                <div key="preview" className="workspace-view-enter mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-5 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
+                <div key="preview" className="workspace-view-enter flex w-full min-w-0 flex-col gap-5 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
                     <div className="flex items-center gap-2 border-b pb-3 text-xs font-medium text-muted-foreground">
                         <Eye className="h-4 w-4" /> {draft ? "Preview · Answers aren’t saved" : "Published form"}
                     </div>
