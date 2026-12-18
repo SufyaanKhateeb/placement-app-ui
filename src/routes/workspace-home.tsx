@@ -147,7 +147,7 @@ function CoordinatorOverview(props: HomeProps) {
                 </li>;
             })}</ul> : <p className="dashboard-empty">Delivery counts will appear here when a post is published.</p>}
         </section>
-        {partial && <p className="text-xs text-muted-foreground">Counts marked + cover the latest {posts.length} posts only. Open Manage jobs for earlier posts.</p>}
+        {partial && <p className="text-xs text-muted-foreground">Counts marked + cover the latest {posts.length} posts only. Open Manage posts for earlier posts.</p>}
     </>;
 }
 
@@ -157,7 +157,7 @@ export function WorkspaceHome(props: HomeProps) {
     const jobs = admin && (can(permissions.publishJobs) || can(permissions.viewApplicants));
     const actions = [
         { show: !admin, to: studentJobsPath, icon: BriefcaseBusiness, title: "Browse jobs" },
-        { show: jobs, to: manageJobsPath, icon: BriefcaseBusiness, title: "Manage jobs" },
+        { show: jobs, to: manageJobsPath, icon: BriefcaseBusiness, title: "Manage posts" },
         { show: !admin, to: myApplicationsPath, icon: ClipboardList, title: "My Applications" },
         { show: admin && can(permissions.publishJobs), to: audiencesPath, icon: Users, title: "Audiences" },
         { show: can(permissions.manageForms), to: "/admin/forms", icon: ClipboardList, title: "Manage forms" },

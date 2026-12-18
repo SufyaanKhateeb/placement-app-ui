@@ -89,7 +89,7 @@ test("sidebar and mobile drawer share publisher navigation and current page", as
     await page.goto("/admin/jobs");
     const nav = page.getByRole("navigation", { name: "Main navigation" });
     const audiences = nav.getByRole("link", { name: "Audiences" });
-    const jobs = nav.getByRole("link", { name: "Manage jobs" });
+    const jobs = nav.getByRole("link", { name: "Manage posts" });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     const rail = page.locator(".workspace-rail");
     const toggle = async (action: "Collapse" | "Expand", target: number) => {
@@ -132,7 +132,7 @@ test("sidebar and mobile drawer share publisher navigation and current page", as
     await expect(page).toHaveURL(/\/admin\/jobs$/);
     permissions = ["jobs.applicants.view"];
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Manage jobs" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Manage posts" })).toBeVisible();
     await open.press("Enter");
     await expect(jobs).toBeVisible();
     await expect(audiences).toHaveCount(0);

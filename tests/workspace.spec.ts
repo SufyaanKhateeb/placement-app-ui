@@ -59,7 +59,7 @@ for (const admin of [false, true]) {
         await page.keyboard.press("Meta+k");
         const dialog = page.getByRole("dialog", { name: "Go to page" });
         await expect(dialog).toHaveCSS("animation-name", "none");
-        await expect(dialog.getByText("Manage jobs")).toHaveCount(admin ? 1 : 0);
+        await expect(dialog.getByText("Manage posts")).toHaveCount(admin ? 1 : 0);
         await dialog.getByRole("textbox").fill("notifications");
         await page.keyboard.press("Enter");
         await expect(dialog).toBeHidden();
@@ -83,7 +83,7 @@ test("a coordinator without job access never requests job data", async ({ page }
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: "Go to page" });
     await expect(dialog.getByText("Manage forms")).toBeVisible();
-    await expect(dialog.getByText("Manage jobs")).toHaveCount(0);
+    await expect(dialog.getByText("Manage posts")).toHaveCount(0);
     expect(requests.filter(path => path.includes("/jobs"))).toEqual([]);
 });
 

@@ -10,17 +10,18 @@ Choose **Coordinators → Coordinator sign-in** on the homepage to return to Hom
 
 | Responsibility | Starting point | Access |
 | --- | --- | --- |
-| Prepare recipients and publish | **Audiences** or **Manage jobs** | `jobs.publish` |
-| Review applicants for a published job | **Manage jobs → View applicants** | `jobs.applicants.view` |
+| Prepare recipients and publish | **Audiences** or **Manage posts** | `jobs.publish` |
+| Review applicants for a published job | **Manage posts → View applicants** | `jobs.applicants.view` |
 | Create an application form | **Manage forms** | `forms.manage` |
 | Review standalone form submissions | **Submissions** | `submissions.review` |
 
 Publishing and applicant review are separate permissions. A reviewer can start at step 4. If a required action is unavailable, involve a colleague with the relevant access.
 
 1. **Define the audience.** In `/admin/jobs/audiences`, select filters for the intended students and preview matches. For example, check that department and year records support a final-year engineering audience. Missing academic data can make a match unknown. Investigate unexpected counts before publishing. Save the audience for reuse.
-2. **Prepare the opening.** In `/admin/jobs`, choose **New post** and include a job opportunity. Add the employer, role, requirements, deadline and instructions. Attach a published application form if answers are needed. Select the audience and save the draft.
+2. **Prepare the opening.** In `/admin/jobs`, choose **New post** and include a job opportunity. Add the employer, role, requirements, deadline and instructions. Attach a published application form if answers are needed. Choose **Save draft** to keep the work for later. Leaving a new post before saving discards it. You can also select an audience and publish directly.
 3. **Check delivery.** Choose **Preview and review**. Check the student-facing details, form and estimated audience. Go back to correct mistakes or choose **Publish post**. Record the delivered count for this opening. A later audience preview may differ.
 4. **Review participation.** Open **View applicants** at `/admin/jobs/:id/applicants`. Review names, application times and available answers. Load all pages before counting. Keep earlier self-reported submissions identifiable. A standalone announcement has no applicant list.
+5. **Remove a post if needed.** In **Manage posts**, admins with publishing access can delete any draft or published post. In user mode, **Jobs → My posts** lists only posts created by that account. Confirm deletion to remove a post from feeds and close applications. Students keep their application history.
 5. **Decide whether to follow up.** Compare recipients and distinct applicants for the same opening and time window. If participation is low, check the deadline, eligibility rules and form requirements before planning outreach. A count alone cannot identify which students need a reminder.
 
 ### What the homepage example means

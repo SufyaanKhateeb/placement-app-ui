@@ -41,7 +41,7 @@ for (const role of ["user", "admin"]) {
         await page.getByLabel("Password", { exact: true }).fill("example fixture password");
         await page.getByRole("button", { name: "Sign In with Email" }).click();
         await expect(page).toHaveURL("/");
-        await expect(main.getByRole("link", { name: admin ? /Manage jobs/ : /Browse jobs/ })).toHaveAttribute("href", admin ? "/admin/jobs" : "/jobs");
+        await expect(main.getByRole("link", { name: admin ? /Manage posts/ : /Browse jobs/ })).toHaveAttribute("href", admin ? "/admin/jobs" : "/jobs");
         if (!admin) await expect(main.getByRole("link", { name: "Update application for Analyst" })).toHaveAttribute("href", "/jobs/51/application");
         await expect(main.getByText("My Applications")).toHaveCount(admin ? 0 : 1);
         await expect(main.getByText("Audiences")).toHaveCount(0);

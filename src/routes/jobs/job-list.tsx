@@ -1,6 +1,6 @@
 import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, BriefcaseBusiness, ChevronRight, Megaphone, Plus, Search, Users, X } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, ChevronRight, Megaphone, Plus, Search, Trash2, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -16,35 +16,33 @@ import { requestError } from "@/routes/forms/api";
 import {
     adminJobPath, adminJobsKey, applicationUpdatesKey, applicationUpdatesPath, jobApplicantsPath,
     jobApplicationPath, jobCompanyIconPath, jobDetailKey, listJobs, manageJobsPath, recipientLabel,
-    studentJobPath, studentJobsPath, type AdminJob, type DeliveredJob, type PendingApplicationUpdate,
+    studentJobPath, studentJobsPath, type Job, type DeliveredJob, type PendingApplicationUpdate,
 } from "./api";
 import { JobCard } from "./job-card";
 import { JobApplication } from "./job-application";
 
 export function AdminJobsPage() {
-    return <PermissionGuard permission={[permissions.publishJobs, permissions.viewApplicants]} admin><AdminJobsList /></PermissionGuard>;
+    return <PermissionGuard permission={[permissions.publishJobs, permissions.viewApplicants]} admin><PostList /></PermissionGuard>;
 }
 
-function AdminJobsList() {
-    const queryClient = useQueryClient();
+const myPostsPath = "/my-posts";
+type PostSummary = Job & { recipientCount?: number };
+
+export function MyPostsPage() {
+    return <PostList own />;
+}
+
+function PostList({ own = false }: { own?: boolean }) {
     const navigate = useNavigate();
     const { data: user } = useGetUserQuery({ queryKey: ["getUser"] });
-    const canPublish = user?.permissions.includes(permissions.publishJobs);
-    const canViewApplicants = user?.permissions.includes(permissions.viewApplicants);
+    const canPublish = !own && user?.permissions.includes(permissions.publishJobs);
+    const canViewApplicants = !own && user?.permissions.includes(permissions.viewApplicants);
     const jobs = useInfiniteQuery({
-        queryKey: [...adminJobsKey, user?.id, canPublish],
-        queryFn: ({ pageParam, signal }) => listJobs<AdminJob>(manageJobsPath, pageParam, signal),
+        queryKey: [...adminJobsKey, user?.accountType, user?.id, canPublish, own],
+        queryFn: ({ pageParam, signal }) => listJobs<PostSummary>(own ? myPostsPath : manageJobsPath, pageParam, signal),
         initialPageParam: undefined as number | undefined,
         getNextPageParam: page => page.nextBefore,
         retry: false,
-    });
-    const create = useMutation({
-        mutationFn: async () => (await api.post<AdminJob>(manageJobsPath, { kind: "post" })).data,
-        onSuccess: job => {
-            queryClient.setQueryData(jobDetailKey(job.id), job);
-            void queryClient.invalidateQueries({ queryKey: adminJobsKey });
-            navigate(adminJobPath(job.id));
-        },
     });
     const [status, setStatus] = useState("All");
     const [query, setQuery] = useState("");
@@ -59,8 +57,11 @@ function AdminJobsList() {
         <section className="workspace-page">
             <header className="flex flex-wrap items-center gap-3">
                 <div className="mr-auto">
-                    <h1 className="text-xl font-semibold tracking-tight">Manage jobs</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">{canPublish
+                    {own && <Link className="mb-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground" to={studentJobsPath}>
+                        <ArrowLeft className="size-3.5" aria-hidden />Jobs
+                    </Link>}
+                    <h1 className="text-xl font-semibold tracking-tight">{own ? "My posts" : "Manage posts"}</h1>
+                    <p className="mt-1 text-sm text-muted-foreground">{own ? "Drafts and published posts you created." : canPublish
                         ? "Create opportunities and announcements for students."
                         : "Browse published opportunities and review applicants."}</p>
                 </div>
@@ -68,18 +69,17 @@ function AdminJobsList() {
                     <Button asChild variant="outline" size="sm" className="gap-2">
                         <Link to="/admin/jobs/audiences"><Users data-icon="inline-start" aria-hidden />Audience Builder</Link>
                     </Button>
-                    <Button pending={create.isPending} pendingLabel="Creating…" size="sm" className="gap-1.5" disabled={create.isPending} onClick={() => create.mutate()}>
+                    <Button size="sm" className="gap-1.5" onClick={() => navigate(manageJobsPath + "/new")}>
                         <Plus data-icon="inline-start" aria-hidden />New post
                     </Button>
                 </div>}
             </header>
-            {create.isError && <Alert variant="destructive"><AlertDescription>{requestError(create.error, "Could not create the draft.")}</AlertDescription></Alert>}
-            {jobs.isPending && <Loading label="Loading jobs" />}
-            {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load jobs.")}</AlertDescription></Alert>}
+            {jobs.isPending && <Loading label="Loading posts" />}
+            {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load posts.")}</AlertDescription></Alert>}
             {jobs.isSuccess && items.length === 0 && <JobsEmpty admin canPublish={canPublish} />}
             {items.length > 0 && <div className="grid min-w-0 gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    {canPublish && <div role="group" aria-label="Publication status" className="inline-flex rounded-lg bg-muted p-1">
+                    {(canPublish || own) && <div role="group" aria-label="Publication status" className="inline-flex rounded-lg bg-muted p-1">
                         {["All", "Drafts", "Published"].map(value => (
                             <Button key={value} size="sm" variant="ghost" aria-pressed={status === value}
                                 className="h-8 rounded-md text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm motion-safe:[transition-duration:120ms] motion-safe:ease-out motion-reduce:transition-none"
@@ -98,7 +98,7 @@ function AdminJobsList() {
                         <span role="status">{visible.length} of {items.length}{jobs.hasNextPage ? " loaded" : ""}</span>
                     </div>
                     {visible.length ? <ul key={status} className="workspace-view-enter divide-y">
-                        {visible.map(job => <AdminPostRow key={job.id} job={job} canPublish={!!canPublish} canViewApplicants={!!canViewApplicants} />)}
+                        {visible.map(job => <AdminPostRow key={job.id} job={job} own={own} canPublish={!!canPublish} canViewApplicants={!!canViewApplicants} />)}
                     </ul> : <div className="grid justify-items-center gap-3 px-4 py-10 text-center text-sm">
                         <p>{jobs.hasNextPage ? "No matches in the loaded posts." : "No posts match these filters."}</p>
                         <Button variant="outline" size="sm" className="gap-1" onClick={() => { setStatus("All"); setQuery(""); }}>
@@ -115,7 +115,7 @@ function AdminJobsList() {
     );
 }
 
-function AdminPostRow({ job, canPublish, canViewApplicants }: { job: AdminJob; canPublish: boolean; canViewApplicants: boolean }) {
+function AdminPostRow({ job, own, canPublish, canViewApplicants }: { job: PostSummary; own: boolean; canPublish: boolean; canViewApplicants: boolean }) {
     const isJob = job.kind === "job";
     const title = isJob ? job.title || "Untitled job opportunity" : job.description.trim().slice(0, 100) || "Untitled post";
     const Icon = isJob ? BriefcaseBusiness : Megaphone;
@@ -139,15 +139,56 @@ function AdminPostRow({ job, canPublish, canViewApplicants }: { job: AdminJob; c
             <Badge variant="outline" className={job.publishedAt ? "gap-1.5 text-success" : "gap-1.5 text-muted-foreground"}>
                 <span className="size-1.5 rounded-full bg-current" />{job.publishedAt ? "Published" : "Draft"}
             </Badge>
-            {job.publishedAt && <span className="flex items-center gap-1.5 tabular-nums"><Users aria-hidden className="size-3.5" />{recipientLabel(job.recipientCount)}</span>}
+            {job.publishedAt && job.recipientCount != null && <span className="flex items-center gap-1.5 tabular-nums"><Users aria-hidden className="size-3.5" />{recipientLabel(job.recipientCount)}</span>}
         </div>
         {canViewApplicants && <div className="ml-auto flex justify-end empty:hidden min-[940px]:w-36 min-[940px]:empty:block">
             {applicants && <Button variant="outline" size="sm" className="relative" asChild>
                 <Link to={jobApplicantsPath(job.id)} aria-label={`View applicants for ${title}`}>View applicants</Link>
             </Button>}
         </div>}
+        {(own || canPublish) && <DeletePost job={job} title={title} own={own} />}
         {canPublish && <ChevronRight aria-hidden className="hidden size-4 text-muted-foreground motion-safe:transition-transform motion-safe:[transition-duration:120ms] motion-safe:ease-out motion-safe:group-hover:translate-x-0.5 min-[940px]:block" />}
     </li>;
+}
+
+function DeletePost({ job, title, own }: { job: Job; title: string; own: boolean }) {
+    const dialog = useRef<HTMLDialogElement>(null);
+    const client = useQueryClient();
+    const remove = useMutation({
+        mutationFn: () => api.delete(own ? myPostsPath + "/" + job.id : adminJobPath(job.id)),
+        onSuccess: () => {
+            dialog.current?.close();
+            client.removeQueries({ queryKey: jobDetailKey(job.id) });
+            void client.invalidateQueries({ queryKey: adminJobsKey });
+            void client.invalidateQueries({ queryKey: ["home"] });
+            if (job.publishedAt) {
+                for (const key of ["deliveredJobs", "deliveredJob", "notifications", "applicationUpdates", "/my-applications"]) {
+                    void client.invalidateQueries({ queryKey: [key] });
+                }
+            }
+        },
+    });
+    return <>
+        <Button className="relative ml-auto size-9 text-muted-foreground hover:text-destructive" size="icon" variant="ghost"
+            aria-label={`Delete ${title}`} title="Delete post" onClick={() => { remove.reset(); dialog.current?.showModal(); }}>
+            <Trash2 className="size-4" aria-hidden />
+        </Button>
+        <dialog ref={dialog} aria-labelledby={`delete-${job.id}`} onCancel={event => { if (remove.isPending) event.preventDefault(); }}
+            className="workspace-view-enter fixed m-auto w-[min(26rem,90vw)] rounded-xl border bg-card p-5 text-card-foreground shadow-lg backdrop:bg-black/50">
+            <h3 id={`delete-${job.id}`} className="font-semibold">Delete {job.publishedAt ? "post" : "draft"}?</h3>
+            <p className="mt-2 break-words text-sm">{title}</p>
+            <p className="my-3 text-sm text-muted-foreground">
+                {job.publishedAt && "This removes the post from student feeds. "}
+                {job.publishedAt && job.kind === "job" && "Existing applications stay in student history. "}
+                This cannot be undone.
+            </p>
+            {remove.isError && <Alert variant="destructive"><AlertDescription>{requestError(remove.error, "Could not delete the post.")}</AlertDescription></Alert>}
+            <div className="mt-4 flex justify-end gap-2">
+                <Button variant="outline" size="sm" disabled={remove.isPending} onClick={() => dialog.current?.close()}>Cancel</Button>
+                <Button variant="destructive" size="sm" pending={remove.isPending} disabled={remove.isPending} onClick={() => remove.mutate()}>Delete</Button>
+            </div>
+        </dialog>
+    </>;
 }
 
 export function StudentJobsPage() {
@@ -169,7 +210,10 @@ export function StudentJobsPage() {
     return (
         <section className="workspace-page">
             <header className="page-intro">
-                <h1>Job opportunities</h1>
+                <div className="flex items-center justify-between gap-2">
+                    <h1>Job opportunities</h1>
+                    <Button asChild variant="outline" size="sm"><Link to={studentJobsPath + myPostsPath}>My posts</Link></Button>
+                </div>
                 <p>Explore roles and announcements shared by your college.</p>
             </header>
             {user && <ApplicationUpdates userId={user.id} />}
@@ -292,8 +336,8 @@ function JobsEmpty({ admin = false, canPublish = false }: { admin?: boolean; can
         <Empty>
             <EmptyHeader>
                 <EmptyMedia variant="icon"><BriefcaseBusiness aria-hidden="true" /></EmptyMedia>
-                <EmptyTitle>No job opportunities yet</EmptyTitle>
-                {canPublish && <EmptyDescription>Create a post to start drafting.</EmptyDescription>}
+                <EmptyTitle>{admin ? "No posts yet" : "No job opportunities yet"}</EmptyTitle>
+                {canPublish && <EmptyDescription>Choose New post to start writing.</EmptyDescription>}
                 {!admin && <EmptyDescription>Only placement-verified accounts can receive job opportunities.</EmptyDescription>}
             </EmptyHeader>
         </Empty>
