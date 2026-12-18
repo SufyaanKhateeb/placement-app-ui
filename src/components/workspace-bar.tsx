@@ -36,10 +36,6 @@ export function WorkspaceBar({ groups }: { groups: Group[] }) {
             <span className="text-muted-foreground">{current?.group ?? "Workspace"}</span>
             <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
             <span className="truncate font-medium">{current?.label ?? (pathname === "/admin/invitation" ? "Admin invitation" : "Account")}</span>
-            <Button onClick={open} variant="outline" size="sm" className="ml-auto gap-2 text-muted-foreground" aria-haspopup="dialog">
-                <Search aria-hidden className="size-4" />Go to page
-                <kbd className="ml-2 rounded border px-1.5 text-[11px]">{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
-            </Button>
         </div>
         <dialog ref={dialog} aria-label="Go to page" className="page-switcher" onClose={() => setQuery("")}
             onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
