@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useGetUserQuery } from "@/auth/queryHooks";
 import { permissions } from "@/auth/permissions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -95,9 +95,6 @@ export function PublishedFormPage() {
 
     return (
         <section className="answer-page">
-            <Button variant="ghost" size="sm" className="w-fit gap-2" asChild>
-                <Link to="/forms"><ArrowLeft data-icon="inline-start" aria-hidden="true" /> All forms</Link>
-            </Button>
             <PublishedFormContent key={id} id={id} />
         </section>
     );

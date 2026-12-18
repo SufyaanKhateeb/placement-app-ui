@@ -176,6 +176,14 @@ for (const role of ["admin", "user"]) {
         for (const path of paths) {
             await page.setViewportSize({ width: 1600, height: 900 });
             await page.goto(path);
+            const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+            if (path === "/admin/jobs/1/applicants") {
+                await expect(trail.getByRole("link", { name: "Post #1" })).toHaveAttribute("href", "/admin/jobs/1");
+            }
+            if (path === "/admin/submissions/1" || path === "/forms/1") {
+                await expect(trail.getByRole("link")).toHaveAttribute("href", path.slice(0, -2));
+                await expect(trail.locator('[aria-current="page"]')).toHaveText(role === "admin" ? "Submission #1" : "Form");
+            }
             const content = page.locator(".workspace-page, .workspace-directory, .account-page, .answer-page, .submission-heading").first();
             await expect(content).toBeVisible();
             for (const width of [1600, 1024, 680, 390]) {

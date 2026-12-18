@@ -1,8 +1,8 @@
 import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ArrowLeft, BriefcaseBusiness, CircleCheck, Eye, FileText, Pencil, Plus, Save, Send } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { BriefcaseBusiness, CircleCheck, Eye, FileText, Pencil, Plus, Save, Send } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -205,9 +205,6 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
         <section className="workspace-page form-editor-page">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0 flex-auto">
-                    <Link className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" to={adminFormsPath}>
-                        <ArrowLeft className="size-3.5" aria-hidden />Manage forms
-                    </Link>
                     <h1 className="break-words text-xl font-semibold tracking-tight">{current?.title || "Untitled form"}</h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {saved.jobApplication && <Badge variant="secondary">Job application form</Badge>}

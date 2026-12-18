@@ -1,8 +1,7 @@
 import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
 import { permissions } from "@/auth/permissions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -106,11 +105,6 @@ function SubmissionDetail({ id }: { id: string }) {
     const ready = query.isSuccess && query.isFetchedAfterMount;
     return (
         <section className="submission-detail">
-            <nav className="detail-breadcrumb" aria-label="Breadcrumb">
-                <Link to={submissionsPath}>Submissions</Link>
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-                <span aria-current="page">Submission #{id}</span>
-            </nav>
             {!ready && !query.isError && <Loading label="Loading submission" />}
             {query.isError && <Alert variant="destructive" className="mx-[var(--workspace-inset)] my-4 w-auto"><AlertDescription>{requestError(query.error, "Could not load the submission.")}</AlertDescription></Alert>}
             {ready && <ReviewForm key={query.data.revision} review={query.data} onReload={() => void query.refetch()} />}

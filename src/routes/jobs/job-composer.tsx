@@ -1,6 +1,6 @@
 import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Eye, Save, Send, Users } from "lucide-react";
+import { Check, Eye, Save, Send, Users } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -71,7 +71,7 @@ export function AdminJobComposerPage() {
     return (
         <PermissionGuard permission={permissions.publishJobs} admin>
             {Number.isSafeInteger(jobID) && (id === "new" || jobID > 0) ? <LoadComposer key={location.state?.composerKey ?? location.key} id={jobID} /> : (
-                <section className="workspace-page"><h1>Job opportunity unavailable</h1><Link to={manageJobsPath}>Manage posts</Link></section>
+                <section className="workspace-page"><h1>Job opportunity unavailable</h1></section>
             )}
         </PermissionGuard>
     );
@@ -89,7 +89,6 @@ function LoadComposer({ id }: { id: number }) {
 
     return (
         <section className="workspace-page">
-            <Link className="w-fit text-sm text-link hover:underline" to={manageJobsPath}>Manage posts</Link>
             {job.isPending && <Loading label="Loading job opportunity" />}
             {job.isError && <Alert variant="destructive"><AlertDescription>{requestError(job.error, "Could not load the job opportunity.")}</AlertDescription></Alert>}
         </section>
@@ -226,9 +225,6 @@ function JobComposer({ initialJob }: { initialJob: AdminJob }) {
         <section className="workspace-page">
             <header className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <Link className="mb-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground" to={manageJobsPath}>
-                        <ArrowLeft className="size-3.5" aria-hidden />Manage posts
-                    </Link>
                     <div className="flex items-center gap-2.5">
                         <h1 tabIndex={-1} ref={stepHeading} className="text-xl font-semibold tracking-tight outline-none">
                             {job.publishedAt ? "Post published" : reviewing ? "Review post" : "Compose post"}

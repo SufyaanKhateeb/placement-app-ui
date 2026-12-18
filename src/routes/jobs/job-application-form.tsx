@@ -1,6 +1,5 @@
 import Loading from "@/components/ui/loading";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useGetUserQuery } from "@/auth/queryHooks";
@@ -10,7 +9,7 @@ import { api, isApiError } from "@/config/api";
 import { requestError, type FormAnswerErrors, type FormAnswers } from "@/routes/forms/api";
 import { AnswerForm } from "@/routes/forms/form-preview";
 import { notificationsKey } from "@/routes/notifications/api";
-import { applicationUpdatesKey, applyForJob, jobApplicationPath, myApplicationPath, myApplicationsKey, myApplicationsPath, studentJobsPath, type ApplicationView } from "./api";
+import { applicationUpdatesKey, applyForJob, jobApplicationPath, myApplicationsKey, myApplicationsPath, type ApplicationView } from "./api";
 
 export function JobApplicationFormPage() {
     const { id } = useParams();
@@ -20,11 +19,6 @@ export function JobApplicationFormPage() {
     const fromHistory = Number.isSafeInteger(historyId) && historyId > 0;
     return (
         <section className="answer-page">
-            <Button variant="ghost" size="sm" className="w-fit" asChild>
-                <Link to={fromHistory ? myApplicationPath(historyId) : studentJobsPath}>
-                    <ArrowLeft data-icon="inline-start" aria-hidden="true" />{fromHistory ? "Application history" : "Job opportunities"}
-                </Link>
-            </Button>
             {Number.isSafeInteger(jobId) && jobId > 0
                 ? <ApplicationForm key={jobId} jobId={jobId} fromHistory={fromHistory} />
                 : <p role="alert">Job opportunity unavailable.</p>}
