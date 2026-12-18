@@ -549,7 +549,14 @@
 }
 
 .applicant-grid {
-    @apply grid min-w-0 items-center gap-x-3 gap-y-2 md:grid-cols-[minmax(0,1fr)_10rem_9rem];
+    @apply grid min-w-0 items-center gap-x-3 gap-y-2;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (min-width: 768px) {
+    .applicant-grid {
+        grid-template-columns: minmax(0, 1fr) minmax(10rem, 30%) 9rem;
+    }
 }
 
 .list-row, .dashboard-row, .delivery-row {

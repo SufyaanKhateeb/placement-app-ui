@@ -183,8 +183,18 @@ test("an applicant viewer can open a job and reach the last applicant page", asy
     await expect(page.getByRole("button", { name: "Load more applicants" })).toHaveCount(0);
     await page.getByRole("button", { name: "Hide answers" }).click();
     await expect(trail).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(trail).toBeVisible();
+    const row = page.getByRole("listitem").filter({ hasText: "asha@example.invalid" });
+    for (const width of [800, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 850 });
+        await expect(trail).toBeVisible();
+        const applied = await page.getByText("Applied", { exact: true }).filter({ visible: true }).boundingBox();
+        const answers = await page.getByText("Answers", { exact: true }).boundingBox();
+        const date = await row.locator("time").boundingBox();
+        const button = await row.getByRole("button", { name: "View answers" }).boundingBox();
+        expect(date!.x).toBeCloseTo(applied!.x);
+        expect(button!.x + button!.width).toBeCloseTo(answers!.x + answers!.width);
+        expect(button!.y + button!.height / 2).toBeCloseTo(date!.y + date!.height / 2, 0);
+    }
     const search = page.getByRole("searchbox", { name: "Search applicants" });
     await search.fill("DEV@");
     await expect(page.getByText("asha@example.invalid")).toHaveCount(0);

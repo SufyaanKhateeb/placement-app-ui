@@ -83,7 +83,7 @@ function Applicants({ id }: { id: number }) {
                 </div>
                 <ul aria-label="Job applicants" className="divide-y">
                     {visible.map(applicant => (
-                        <li key={applicant.id} className="applicant-grid list-row grid-cols-[minmax(0,1fr)_auto] hover:bg-muted/30 motion-safe:transition-colors">
+                        <li key={applicant.id} className="applicant-grid list-row hover:bg-muted/30 motion-safe:transition-colors">
                             <div className="col-span-full flex min-w-0 items-center gap-2.5 md:col-span-1">
                                 <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium uppercase">
                                     {applicant.firstName[0]}{applicant.lastName[0]}
