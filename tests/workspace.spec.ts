@@ -55,7 +55,8 @@ for (const admin of [false, true]) {
         await page.keyboard.press("Control+k");
         await expect(page.getByRole("dialog", { name: "Go to page" })).toBeVisible();
         await page.keyboard.press("Escape");
-        await page.getByRole("button", { name: "Go to page" }).press("Enter");
+        await expect(page.getByRole("button", { name: "Go to page" })).toHaveCount(0);
+        await page.keyboard.press("Meta+k");
         const dialog = page.getByRole("dialog", { name: "Go to page" });
         await expect(dialog).toHaveCSS("animation-name", "none");
         await expect(dialog.getByText("Manage jobs")).toHaveCount(admin ? 1 : 0);
