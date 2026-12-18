@@ -71,7 +71,7 @@ export function MyApplicationsPage() {
                 </Empty>}
                 {items.length > 0 && !applications.isRefetchError && <ul aria-label="Your applications" className="workspace-panel divide-y">
                     {items.map(application => (
-                        <li key={application.id} className="flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <li key={application.id} className="flex flex-col items-start gap-2 list-row sm:flex-row sm:items-center sm:justify-between">
                             <div className="flex min-w-0 flex-col gap-1 break-words">
                                 <h2 className="font-medium">
                                     <Link className="text-link underline-offset-4 hover:underline" to={myApplicationPath(application.id)}>{application.title}</Link>
@@ -138,7 +138,7 @@ function ApplicationTimeline({ application }: { application: StudentApplicationH
         <h2 id="history-heading" className="font-semibold">Application history</h2>
         <ol className="workspace-panel divide-y">
             {application.submissions.filter(entry => entry.kind !== "initial").map(entry => (
-                <li key={entry.id} className="flex flex-col gap-2 p-4">
+                <li key={entry.id} className="list-row flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                         <h3 className="font-medium">{entry.kind === "update" ? "Answers updated" : entry.definition ? "Retained answers" : "Earlier record"}</h3>
                         {latest?.id === entry.id && entry.definition && <Badge variant="secondary">Latest saved answers</Badge>}
@@ -152,7 +152,7 @@ function ApplicationTimeline({ application }: { application: StudentApplicationH
                     <SubmissionAnswers entry={entry} latest={latest?.id === entry.id} />
                 </li>
             ))}
-            <li className="flex flex-col gap-2 p-4">
+            <li className="list-row flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-medium">Original receipt</h3>
                     {initial && latest?.id === initial.id && <Badge variant="secondary">Latest submission</Badge>}

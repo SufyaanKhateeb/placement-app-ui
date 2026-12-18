@@ -57,7 +57,7 @@ function Applicants({ id }: { id: number }) {
             {items.length > 0 && (
                 <ul aria-label="Job applicants" className="workspace-panel divide-y">
                     {items.map(applicant => (
-                        <li key={applicant.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4">
+                        <li key={applicant.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 list-row">
                             <div className="flex min-w-0 flex-1 flex-col gap-1 break-words">
                                 <span className="text-sm font-medium">{applicant.firstName} {applicant.lastName}</span>
                                 <span className="text-sm text-muted-foreground">{applicant.email}</span>

@@ -100,7 +100,7 @@ function RolesPanel({ catalog }: { catalog: Catalog }) {
             )}
             <ul className="divide-y">
                 {catalog.roles.map(item => (
-                    <li key={item.id} className="flex items-start justify-between gap-3 py-3">
+                    <li key={item.id} className="flex items-start justify-between gap-3 py-2">
                         <div className="flex min-w-0 flex-col gap-1">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-medium">{item.name}</span>
@@ -369,7 +369,7 @@ function LegacyApprovalRow({ item, roles }: { item: LegacyKey; roles: Role[] }) 
     const id = "legacy-key-" + item.key;
     const role = roles.find(role => role.id === item.roleId);
     return (
-        <li className="py-3">
+        <li className="py-2">
             {role ? <p className="text-sm"><span className="font-medium">{item.key}</span> → {role.name}{!role.approvalEligible && " (inactive)"}</p> : (
                 <form onSubmit={event => { event.preventDefault(); if (selected) map.mutate(); }}>
                     <FieldGroup className="gap-3">
@@ -430,7 +430,7 @@ function AuditPanel({ roles, permissions }: { roles: Role[]; permissions: Permis
                     const describe = (value: NonNullable<AuditEntry["detail"]["after"]>) =>
                         [value.name, value.approvalEligible ? "Approval eligible" : "Manual assignment", ...value.permissions.map(key => labels.get(key) ?? key)].join(" · ");
                     return (
-                        <li key={entry.id} className="flex flex-col gap-1 py-3">
+                        <li key={entry.id} className="flex flex-col gap-1 py-2">
                             <p className="font-medium">{auditActions[entry.action] ?? entry.action}{roleName && " · " + roleName}</p>
                             <p className="text-sm text-muted-foreground">
                                 {[actor, target, detail.email, source].filter(Boolean).join(" · ")} · <time dateTime={entry.occurredAt}>{new Date(entry.occurredAt).toLocaleString()}</time>

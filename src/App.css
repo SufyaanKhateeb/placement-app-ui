@@ -349,7 +349,7 @@
 }
 
 .submission-answer {
-    @apply grid gap-1 rounded-lg px-3 py-4 hover:bg-muted/40 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4;
+    @apply grid gap-1 rounded-lg px-3 py-2 hover:bg-muted/40 focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-4;
 }
 
 .submission-review {
@@ -381,19 +381,19 @@
 }
 
 .forms-directory .directory-list[data-view="list"] .directory-link {
-    @apply gap-x-3 gap-y-2 px-4 py-3.5;
+    @apply gap-x-3;
 }
 
 .forms-directory .directory-list[data-view="blocks"] .directory-link {
-    @apply min-h-36 gap-y-6 rounded-xl p-4 shadow-sm;
+    @apply min-h-28 gap-y-3 rounded-xl p-3 shadow-sm;
 }
 
 .forms-directory .directory-name {
-    @apply gap-3;
+    @apply gap-2;
 }
 
 .forms-directory .directory-icon {
-    @apply size-9 rounded-lg border bg-background text-muted-foreground;
+    @apply size-8 rounded-lg border bg-background text-muted-foreground;
 }
 
 .forms-directory .directory-icon svg {
@@ -410,7 +410,7 @@
 
 @media (max-width: 639px) {
     .forms-directory .directory-list[data-view="list"] .directory-status {
-        @apply pl-12;
+        @apply pl-10;
     }
 }
 
@@ -432,7 +432,7 @@
 }
 
 .builder-field-row {
-    @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-safe:transition-colors;
+    @apply flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring motion-safe:transition-colors;
 }
 
 .builder-field-row[aria-pressed="true"] {
@@ -555,18 +555,22 @@
     @apply min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm;
 }
 
+.list-row, .dashboard-row, .delivery-row {
+    @apply px-3 py-2;
+}
+
 .dashboard-row {
-    @apply flex min-w-0 items-center gap-3 px-5 py-4 text-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
+    @apply flex min-w-0 items-center gap-2.5 text-sm hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring;
 }
 
 .dashboard-icon {
     @apply grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/40 text-link;
 }
 
-.dashboard-empty { @apply px-5 py-8 text-sm leading-6 text-muted-foreground; }
+.dashboard-empty { @apply px-3 py-5 text-sm leading-6 text-muted-foreground; }
 
 .delivery-row {
-    @apply grid items-center gap-3 px-5 py-4 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem];
+    @apply grid items-center gap-x-3 gap-y-1.5 text-sm lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem];
 }
 
 .delivery-fill { transform-origin: left; }
@@ -620,13 +624,12 @@
 @media (max-width: 639px) {
     .dashboard-metrics { @apply grid-cols-1 gap-0 divide-y rounded-xl border bg-card shadow-sm; }
     .dashboard-metric {
-        @apply grid items-center gap-x-3 rounded-none border-0 bg-transparent bg-none px-4 py-3 shadow-none;
+        @apply grid items-center gap-x-3 rounded-none border-0 bg-transparent bg-none px-3 py-2 shadow-none;
         grid-template-columns: 1fr auto;
     }
     .dashboard-metric dt { @apply flex-row-reverse justify-end; }
     .metric-count { @apply row-span-2 mt-0 text-xl; }
     .metric-note { @apply mt-0 pl-6; }
-    .dashboard-row { @apply px-4 py-3; }
 }
 
 @media (prefers-reduced-motion: reduce) {

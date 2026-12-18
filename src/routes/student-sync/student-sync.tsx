@@ -102,7 +102,7 @@ function SourcePanel({ source, queryKey }: { source: Source; queryKey: readonly 
     const run = source.latest;
 
     return (
-        <section className="workspace-panel flex flex-col gap-4 p-4 sm:p-5" aria-label={source.id}>
+        <section className="workspace-panel flex flex-col gap-3 p-3" aria-label={source.id}>
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                     <h2 className="break-words font-semibold">{source.id}</h2>

@@ -93,7 +93,7 @@ function PostList({ own = false }: { own?: boolean }) {
                     </div>
                 </div>
                 <div className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm">
-                    <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-between gap-2 border-b bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
                         <span className="font-medium">Jobs and posts</span>
                         <span role="status">{visible.length} of {items.length}{jobs.hasNextPage ? " loaded" : ""}</span>
                     </div>
@@ -120,9 +120,9 @@ function AdminPostRow({ job, own, canPublish, canViewApplicants }: { job: PostSu
     const title = isJob ? job.title || "Untitled job opportunity" : job.description.trim().slice(0, 100) || "Untitled post";
     const Icon = isJob ? BriefcaseBusiness : Megaphone;
     const applicants = canViewApplicants && isJob && job.publishedAt;
-    return <li className="group relative flex flex-wrap items-center gap-3 p-4 hover:bg-muted/40 focus-within:bg-muted/40 motion-safe:transition-colors motion-safe:[transition-duration:120ms] motion-safe:ease-out">
+    return <li className="list-row group relative flex flex-wrap items-center gap-x-3 gap-y-1.5 hover:bg-muted/40 focus-within:bg-muted/40 motion-safe:transition-colors motion-safe:[transition-duration:120ms] motion-safe:ease-out">
         <div className="flex min-w-0 basis-full items-center gap-3 min-[940px]:flex-1">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg border bg-background text-muted-foreground">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-background text-muted-foreground">
                 <Icon className="size-[18px]" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
@@ -236,7 +236,7 @@ export function StudentJobsPage() {
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load job opportunities.")}</AlertDescription></Alert>}
             {ready && items.length === 0 && (search ? <p role="status" className="text-sm text-muted-foreground">No jobs match your search.</p> : <JobsEmpty />)}
             {items.length > 0 && (
-                <ul key={search} className="flex min-w-0 flex-col gap-4">
+                <ul key={search} className="flex min-w-0 flex-col gap-3">
                     {items.map(job => (
                         <li key={job.id}>
                             <JobCard job={job} detailPath={studentJobPath(job.id)} iconPath={jobCompanyIconPath(job.id)}

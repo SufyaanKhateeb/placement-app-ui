@@ -396,6 +396,7 @@ test("opening, leaving and previewing a post write nothing before direct publica
 
 for (const admin of [true, false]) {
     test(`confirm deletion in ${admin ? "Manage posts" : "My posts"}`, async ({ page }) => {
+        await page.setViewportSize({ width: admin ? 1440 : 390, height: 844 });
         const path = admin ? "/admin/jobs" : "/my-posts";
         const deleted: string[] = [];
         await page.route("**/api/v1/**", async route => {
@@ -417,6 +418,10 @@ for (const admin of [true, false]) {
             await expect(page.getByRole("button", { name: "New post" })).toHaveCount(0);
         }
         const remove = page.getByRole("button", { name: "Delete Software intern" });
+        const row = page.getByRole("listitem").filter({ has: remove });
+        await expect(row).toHaveCSS("padding-block-start", "8px");
+        await expect(row).toHaveCSS("padding-inline-start", "12px");
+        await expect(remove).toHaveCSS("height", "36px");
         await remove.click();
         const dialog = page.getByRole("dialog");
         await dialog.getByRole("button", { name: "Cancel" }).click();
