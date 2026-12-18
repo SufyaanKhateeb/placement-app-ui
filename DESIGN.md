@@ -15,7 +15,7 @@ The browser inspection established which regions persisted across desktop views.
 
 Use a 192px navigation rail that collapses to 60px on authenticated desktop views, with the workspace brand at the top and account and theme controls at the bottom. The content pane sits next to it with an 8px inset on the outer edges. The public layout and mobile workspace use a top bar. The mobile navigation opens in a sheet built on UI SDK Dialog.
 
-Group destinations under Workspace, Management and Settings, following the [shadcn sidebar blocks](https://ui.shadcn.com/blocks/sidebar). Keep permission checks and link order identical in the mobile drawer and desktop rail. The footer has a Theme row above a full-width account menu. Align both icons with the navigation links and show the full name and email inside the account menu.
+Group destinations under Workspace, Management and Settings, following the [shadcn sidebar blocks](https://ui.shadcn.com/blocks/sidebar). Keep permission checks and link order identical in the mobile drawer and desktop rail. The footer contains one account button. Align its avatar with the navigation icons. Show the full name, email and compact theme choices inside the account menu.
 
 Placement App uses the Shadcnblocks Linear theme. Light mode uses a soft indigo primary action and near-white surfaces. Dark mode uses a near-white primary action, darker surfaces, and indigo secondary accents. The workspace perimeter uses the theme sidebar color. Indigo buttons use white text in both themes. Link colors stay independent of button fills. The signed-in navigation uses the favicon at 22px with an 8px gap before the name. [Shadcnblocks Linear theme](https://www.shadcnblocks.com/theme/linear)
 
