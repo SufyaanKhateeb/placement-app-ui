@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -45,7 +46,7 @@ function Applicants({ id }: { id: number }) {
 
     return (
         <>
-            {!applicants.isError && !ready && <p role="status">Loading applicants…</p>}
+            {!applicants.isError && !ready && <Loading label="Loading applicants" />}
             {applicants.isError && (
                 <Alert variant="destructive">
                     <AlertDescription>{requestError(applicants.error, "Could not load applicants.")}</AlertDescription>
@@ -71,9 +72,9 @@ function Applicants({ id }: { id: number }) {
                 </ul>
             )}
             {applicants.isFetchedAfterMount && applicants.hasNextPage && (
-                <Button type="button" variant="outline" className="self-start" disabled={applicants.isFetching}
+                <Button pending={applicants.isFetchingNextPage} type="button" variant="outline" className="self-start" disabled={applicants.isFetching}
                     onClick={() => void applicants.fetchNextPage()}>
-                    {applicants.isFetchingNextPage ? "Loading…" : "Load more applicants"}
+                    Load more applicants
                 </Button>
             )}
         </>
@@ -96,7 +97,7 @@ function ApplicantAnswers({ jobId, applicantId, viewerId }: { jobId: number; app
                 {open ? "Hide answers" : "View answers"}
             </Button>
             <div id={panel} hidden={!open} className="mt-3">
-                {open && answers.isPending && <p role="status">Loading answers…</p>}
+                {open && answers.isPending && <Loading label="Loading answers" />}
                 {open && answers.isError && (
                     <Alert variant="destructive"><AlertDescription>{requestError(answers.error, "Could not load answers.")}</AlertDescription></Alert>
                 )}

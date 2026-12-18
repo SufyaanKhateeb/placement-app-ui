@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { homeEntry, isCoordinatorPreview } from "@/auth/sign-in-destination";
 import { WorkspaceHome } from "./workspace-home";
 import { ArrowRight, BriefcaseBusiness, GraduationCap, Users, ChartNoAxesColumn, CalendarDays, CodeXml, FileText } from "lucide-react";
@@ -64,7 +65,7 @@ export default function Root() {
     const { data: user, isPending } = useGetUserQuery({ queryKey: ["getUser"] });
     const signingIn = useAuthStore(store => store.isAuthenticated);
     if (user) return <WorkspaceHome userId={user.id} firstName={user.firstName} admin={user.role === "admin"} access={user.permissions} />;
-    if (isPending || signingIn) return <p className="m-auto text-sm text-muted-foreground" role="status">Loading your workspace…</p>;
+    if (isPending || signingIn) return <Loading label="Loading your workspace" />;
 
     return <PublicHome />;
 }

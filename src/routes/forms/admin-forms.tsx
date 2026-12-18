@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, BriefcaseBusiness, CircleCheck, Eye, FileText, Pencil, Plus, Save, Send } from "lucide-react";
@@ -58,18 +59,18 @@ function AdminFormsList() {
                     <p className="mt-1 text-sm text-muted-foreground">Create student forms and job applications, then publish a version when it’s ready.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" variant="outline" className="gap-1.5 px-2 sm:px-3" disabled={create.isPending} onClick={() => create.mutate(true)}>
-                        <BriefcaseBusiness data-icon="inline-start" aria-hidden />{create.isPending && create.variables ? "Creating…" : "New job application form"}
+                    <Button pending={create.isPending && create.variables} pendingLabel="Creating…" type="button" size="sm" variant="outline" className="gap-1.5 px-2 sm:px-3" disabled={create.isPending} onClick={() => create.mutate(true)}>
+                        <BriefcaseBusiness data-icon="inline-start" aria-hidden />New job application form
                     </Button>
-                    <Button type="button" size="sm" className="gap-1.5 px-2 sm:px-3" disabled={create.isPending} onClick={() => create.mutate(false)}>
-                        <Plus data-icon="inline-start" aria-hidden="true" /> {create.isPending && !create.variables ? "Creating…" : "New form"}
+                    <Button pending={create.isPending && !create.variables} pendingLabel="Creating…" type="button" size="sm" className="gap-1.5 px-2 sm:px-3" disabled={create.isPending} onClick={() => create.mutate(false)}>
+                        <Plus data-icon="inline-start" aria-hidden="true" /> New form
                     </Button>
                 </div>
             </header>
             <DirectoryToolbar controls={controls} onChange={setControls} options={publicationStatuses} searchLabel="Search forms"
                 count={forms.data ? items.length + (items.length === 1 ? " form" : " forms") : undefined} />
             <div className="grid min-w-0 gap-4">
-                {forms.isPending && <p role="status" className="text-sm text-muted-foreground">Loading forms…</p>}
+                {forms.isPending && <Loading label="Loading forms" />}
                 {forms.isError && <Alert variant="destructive"><AlertDescription>Could not load forms.</AlertDescription></Alert>}
                 {create.isError && <Alert variant="destructive"><AlertDescription>{requestError(create.error, "Could not create form.")}</AlertDescription></Alert>}
                 {forms.data?.length === 0 && (
@@ -115,7 +116,7 @@ function LoadEditor({ id }: { id: string }) {
         retry: false,
         refetchOnWindowFocus: false,
     });
-    if (form.isPending) return <p className="px-6 py-8" role="status">Loading form…</p>;
+    if (form.isPending) return <Loading label="Loading form" />;
     if (form.isError) return <p className="px-6 py-8" role="alert">{requestError(form.error, "Could not load form.")}</p>;
     return <FormEditor initialForm={form.data} />;
 }
@@ -226,19 +227,19 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                                 {previewing ? <Pencil className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
                                 {previewing ? "Back to editor" : "Preview"}
                             </Button>
-                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" variant="outline" disabled={!dirty || change.isPending || conflict}
+                            <Button pending={change.isPending && change.variables === "save"} pendingLabel="Saving…" size="sm" className="gap-1.5 px-2 sm:px-3" variant="outline" disabled={!dirty || change.isPending || conflict}
                                 onClick={() => change.mutate("save")}>
                                 <Save className="hidden size-4 sm:block" aria-hidden />
-                                {change.isPending && change.variables === "save" ? "Saving…" : "Save draft"}
+                                Save draft
                             </Button>
-                            <Button size="sm" className="gap-1.5 px-2 sm:px-3" disabled={dirty || !draft.fields.length || change.isPending || conflict}
+                            <Button pending={change.isPending && change.variables === "publish"} pendingLabel="Publishing…" size="sm" className="gap-1.5 px-2 sm:px-3" disabled={dirty || !draft.fields.length || change.isPending || conflict}
                                 onClick={() => change.mutate("publish")}>
                                 <Send aria-hidden className="hidden size-4 sm:block" />
-                                {change.isPending && change.variables === "publish" ? "Publishing…" : "Publish"}
+                                Publish
                             </Button>
                         </>
                     ) : (
-                        <Button size="sm" className="gap-2" disabled={change.isPending || conflict} onClick={() => change.mutate("edit")}>
+                        <Button pending={change.isPending && change.variables === "edit"} pendingLabel="Creating…" size="sm" className="gap-2" disabled={change.isPending || conflict} onClick={() => change.mutate("edit")}>
                             <Pencil className="size-4" aria-hidden /> Edit published form
                         </Button>
                     )}
@@ -257,8 +258,8 @@ function FormEditor({ initialForm }: { initialForm: AdminForm }) {
                     <AlertTitle>Another admin changed this form</AlertTitle>
                     <AlertDescription className="space-y-3">
                         <p>Your unsaved edits are still in the editor. Review the latest draft before replacing them.</p>
-                        <Button size="sm" variant="outline" disabled={loadLatest.isPending} onClick={() => loadLatest.mutate()}>
-                            {loadLatest.isPending ? "Loading…" : "View latest version"}
+                        <Button pending={loadLatest.isPending} size="sm" variant="outline" disabled={loadLatest.isPending} onClick={() => loadLatest.mutate()}>
+                            View latest version
                         </Button>
                         {loadLatest.isError && <p>Could not load the latest version.</p>}
                         {latest && (

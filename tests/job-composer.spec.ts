@@ -340,9 +340,15 @@ test("student feed rechecks access before showing cached jobs and blocks the com
     eligible = false;
     await page.getByRole("link", { name: "Home", exact: true }).click();
     await page.getByRole("link", { name: "Jobs", exact: true }).click();
-    await expect(page.getByText("Loading jobs…")).toBeVisible();
+    const spinner = page.getByRole("status", { name: "Loading jobs" });
+    await expect(spinner).toBeVisible();
+    await expect(spinner).toHaveCSS("animation-name", "spin");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(spinner).toHaveCSS("animation-name", "none");
+    await expect(page.getByText("Loading jobs…")).toHaveCount(0);
     await expect(page.getByRole("article")).toHaveCount(0);
     finishRefresh();
+    await expect(spinner).toHaveCount(0);
     await expect(page.getByText("No job opportunities yet")).toBeVisible();
     await page.goto("/admin/jobs/31");
     await expect(page.getByRole("heading", { name: "Access required" })).toBeVisible();

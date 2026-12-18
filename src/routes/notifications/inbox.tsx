@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -46,7 +47,7 @@ export function NotificationsPage() {
                 <h1 ref={heading} tabIndex={-1}>Notifications</h1>
                 <p>Open an update to go directly to the related work.</p>
             </header>
-            {!ready && !inbox.isError && <p role="status">Loading notifications…</p>}
+            {!ready && !inbox.isError && <Loading label="Loading notifications" />}
             {inbox.isError && (
                 <Alert variant="destructive">
                     <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -69,7 +70,7 @@ export function NotificationsPage() {
                 </ul>
             )}
             {ready && inbox.hasNextPage && (
-                <Button type="button" variant="outline" className="self-start" disabled={inbox.isFetching}
+                <Button pending={inbox.isFetchingNextPage} type="button" variant="outline" className="self-start" disabled={inbox.isFetching}
                     onClick={() => void inbox.fetchNextPage()}>Load more notifications</Button>
             )}
         </section>
@@ -99,10 +100,10 @@ function NotificationRow({ item }: { item: Notification }) {
                 </time>
                 {mark.isError && <p role="alert" className="text-sm text-destructive">Could not mark this notification as read.</p>}
             </div>
-            <Button type="button" size="sm" variant="ghost" tabIndex={read ? -1 : 0} aria-disabled={read || mark.isPending}
+            <Button pending={mark.isPending} pendingLabel="Marking…" type="button" size="sm" variant="ghost" tabIndex={read ? -1 : 0} aria-disabled={read || mark.isPending}
                 aria-label={read ? "Read: " + item.title : "Mark as read: " + item.title}
                 onClick={() => { if (!read && !mark.isPending) mark.mutate(); }}>
-                {read ? "Read" : mark.isPending ? "Marking…" : "Mark as read"}
+                {read ? "Read" : "Mark as read"}
             </Button>
         </li>
     );

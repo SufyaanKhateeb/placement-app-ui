@@ -55,14 +55,14 @@ export function EmailVerification({ deliveryError, onComplete, onCancel }: {
                     autoFocus required />
             </div>
             {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-            <Button type="submit" disabled={pending || code.length !== 6}>
-                {confirm.isPending ? "Verifying…" : "Verify email"}
+            <Button pending={confirm.isPending} pendingLabel="Verifying…" type="submit" disabled={pending || code.length !== 6}>
+                Verify email
             </Button>
             <div className="flex flex-wrap gap-2">
-                <Button type="button" variant="ghost" disabled={pending} onClick={() => {
+                <Button pending={resend.isPending} pendingLabel="Sending…" type="button" variant="ghost" disabled={pending} onClick={() => {
                     confirm.reset();
                     resend.mutate();
-                }}>{resend.isPending ? "Sending…" : "Resend code"}</Button>
+                }}>Resend code</Button>
                 <Button type="button" variant="ghost" disabled={pending} onClick={onCancel}>Start over</Button>
             </div>
         </form>

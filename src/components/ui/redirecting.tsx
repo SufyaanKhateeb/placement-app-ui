@@ -1,5 +1,7 @@
+import Loading from "@/components/ui/loading";
+
 const RedirectingPlaceHolder = () => {
-    return <div className="h-full flex justify-center items-center p-8 text-2xl font-bold text-primary">Redirecting...</div>;
+    return <Loading label="Redirecting" />;
 };
 
 export default RedirectingPlaceHolder;

@@ -8,7 +8,6 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Spinner } from "@/components/ui/spinner";
 import { api, isApiError } from "@/config/api";
 import { adminFormsPath, requestError } from "./api";
 import type { FormAnswer, FormAnswers, FormAnswerErrors, FormDefinition, FormField, ReviewCommentPart } from "./api";
@@ -183,9 +182,8 @@ export function AnswerForm({ definition, action, initialValues = {}, feedback, r
                 <div className="answer-form-actions">
                     <Separator />
                     <Button type="submit" variant={publishedVersion === undefined ? "outline" : "default"}
-                        className="gap-2 sm:self-start" disabled={disabled}>
-                        {validation.isPending && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                        {validation.isPending ? action.pendingLabel : action.label}
+                        className="sm:self-start" disabled={disabled} pending={validation.isPending} pendingLabel={action.pendingLabel}>
+                        {action.label}
                     </Button>
                 </div>
             )}

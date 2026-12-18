@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -63,7 +64,7 @@ function SubmissionQueue() {
             <DirectoryToolbar controls={controls} onChange={setControls} options={reviewStatuses} searchLabel="Search submissions"
                 count={!pending && queue.data ? count + (queue.hasNextPage ? " loaded" : "") : undefined} />
             <div key={controls.view + controls.status} className="directory-content workspace-view-enter">
-                {pending && <p role="status" className="text-sm text-muted-foreground">{hasFilters ? "Searching submissions…" : "Loading submissions…"}</p>}
+                {pending && <Loading label={hasFilters ? "Searching submissions" : "Loading submissions"} />}
                 {!pending && queue.isError && <Alert variant="destructive"><AlertDescription>
                     {queue.isFetchNextPageError ? "Could not load more submissions." : "Could not load submissions."}
                 </AlertDescription></Alert>}
@@ -79,9 +80,9 @@ function SubmissionQueue() {
                     action: item.status === "submitted" ? "Review" : "View",
                 }))} />}
                 {!pending && queue.hasNextPage && (
-                    <Button type="button" size="sm" variant="outline" className="w-fit" disabled={queue.isFetchingNextPage}
+                    <Button pending={queue.isFetchingNextPage} type="button" size="sm" variant="outline" className="w-fit" disabled={queue.isFetchingNextPage}
                         onClick={() => void queue.fetchNextPage()}>
-                        {queue.isFetchingNextPage ? "Loading…" : hasFilters ? "Load more results" : "Load older submissions"}
+                        {hasFilters ? "Load more results" : "Load older submissions"}
                     </Button>
                 )}
             </div>
@@ -110,7 +111,7 @@ function SubmissionDetail({ id }: { id: string }) {
                 <ChevronRight className="size-3.5" aria-hidden="true" />
                 <span aria-current="page">Submission #{id}</span>
             </nav>
-            {!ready && !query.isError && <p role="status" className="mx-5 my-4 text-sm text-muted-foreground">Loading submission…</p>}
+            {!ready && !query.isError && <Loading label="Loading submission" />}
             {query.isError && <Alert variant="destructive" className="mx-5 my-4 w-auto"><AlertDescription>{requestError(query.error, "Could not load the submission.")}</AlertDescription></Alert>}
             {ready && <ReviewForm key={query.data.revision} review={query.data} onReload={() => void query.refetch()} />}
         </section>
@@ -188,9 +189,9 @@ function ReviewForm({ review, onReload }: { review: Review; onReload: () => void
                                     <Button size="sm" variant="outline" onClick={onReload}>Load latest submission</Button>
                                 ) : (
                                     <>
-                                        <Button size="sm" disabled={decision.isPending || draft.trim().length > 0}
+                                        <Button pending={decision.isPending && decision.variables === "approved"} size="sm" disabled={decision.isPending || draft.trim().length > 0}
                                             onClick={() => decision.mutate("approved")}>Approve</Button>
-                                        <Button size="sm" variant="outline" disabled={decision.isPending || !hasMention || !hasInstructions}
+                                        <Button pending={decision.isPending && decision.variables === "changes_requested"} size="sm" variant="outline" disabled={decision.isPending || !hasMention || !hasInstructions}
                                             onClick={() => decision.mutate("changes_requested")}>Request changes</Button>
                                     </>
                                 )}

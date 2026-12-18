@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { PermissionGuard } from "@/auth/permission-guard";
@@ -74,7 +75,7 @@ function StudentSync() {
     return (
         <section className="workspace-page mx-auto max-w-3xl">
             <header className="page-intro"><h1>Student data sync</h1><p>Check the latest sync for each source before starting a new run.</p></header>
-            {sources.isPending && <p role="status">Loading student data sources…</p>}
+            {sources.isPending && <Loading label="Loading student data sources" />}
             {sources.isError && (
                 <Alert variant="destructive">
                     <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -109,13 +110,13 @@ function SourcePanel({ source, queryKey }: { source: Source; queryKey: readonly 
                         {source.intervalMinutes ? `Scheduled every ${source.intervalMinutes} min` : "Manual sync only"}
                     </p>
                 </div>
-                <Button type="button" size="sm" disabled={running} onClick={() => sync.mutate()}>
+                <Button pending={running} pendingLabel="Syncing…" type="button" size="sm" disabled={running} onClick={() => sync.mutate()}>
                     <RefreshCw data-icon="inline-start" aria-hidden="true" />
-                    {running ? "Syncing…" : "Sync now"}
+                    Sync now
                 </Button>
             </header>
             <div className="flex flex-col gap-3" aria-live="polite">
-                {running && <p role="status" className="text-sm">Sync in progress.</p>}
+                {running && <p role="status" className="sr-only">Sync in progress.</p>}
                 {sync.isError && (
                     <Alert variant="destructive"><AlertDescription>
                         {conflict ? "A sync was already running for this source." : "Could not finish the sync. Check the latest run before retrying."}

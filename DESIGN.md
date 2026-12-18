@@ -47,3 +47,7 @@ The [shadcn dashboard block](https://ui.shadcn.com/blocks) informs the arrangeme
 Keep the first action visible on small displays. Collapse the three dashboard cards into compact rows. Mark partial counts when the API has another page. Use a separate loading state and retry action when data is unavailable. Hide examples on signed-in routes.
 
 Use a short 160ms fade and 4px rise for newly mounted panels and the page switcher. Delivery bars grow from the left over 350ms. Preserve the theme’s existing 120ms view transition. Skip these animations under reduced motion.
+
+## Loading states
+
+Follow the [shadcn spinner examples](https://ui.shadcn.com/docs/components/base/spinner). Use the shared Loading component for a page or section and name the pending work with its accessible label. Use a small Spinner inside field descriptions. Buttons use pending to display a leading spinner and pendingLabel to replace an idle icon and label with a short description of the action. Keep the label visible when the action would otherwise be unclear. Reduced motion keeps the icon still.

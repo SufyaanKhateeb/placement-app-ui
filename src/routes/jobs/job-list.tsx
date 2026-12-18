@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, BriefcaseBusiness, ChevronRight, Megaphone, Plus, Search, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -67,13 +68,13 @@ function AdminJobsList() {
                     <Button asChild variant="outline" size="sm" className="gap-2">
                         <Link to="/admin/jobs/audiences"><Users data-icon="inline-start" aria-hidden />Audience Builder</Link>
                     </Button>
-                    <Button size="sm" className="gap-1.5" disabled={create.isPending} onClick={() => create.mutate()}>
-                        <Plus data-icon="inline-start" aria-hidden />{create.isPending ? "Creating…" : "New post"}
+                    <Button pending={create.isPending} pendingLabel="Creating…" size="sm" className="gap-1.5" disabled={create.isPending} onClick={() => create.mutate()}>
+                        <Plus data-icon="inline-start" aria-hidden />New post
                     </Button>
                 </div>}
             </header>
             {create.isError && <Alert variant="destructive"><AlertDescription>{requestError(create.error, "Could not create the draft.")}</AlertDescription></Alert>}
-            {jobs.isPending && <p role="status">Loading jobs…</p>}
+            {jobs.isPending && <Loading label="Loading jobs" />}
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load jobs.")}</AlertDescription></Alert>}
             {jobs.isSuccess && items.length === 0 && <JobsEmpty admin canPublish={canPublish} />}
             {items.length > 0 && <div className="grid min-w-0 gap-4">
@@ -107,7 +108,7 @@ function AdminJobsList() {
                 </div>
             </div>}
             {jobs.hasNextPage && (
-                <Button type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
+                <Button pending={jobs.isFetchingNextPage} type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
                     onClick={() => void jobs.fetchNextPage()}>Load more</Button>
             )}
         </section>
@@ -187,7 +188,7 @@ export function StudentJobsPage() {
                     searchField.current?.focus();
                 }}>Clear search</Button>}
             </form>
-            {!jobs.isError && !ready && <p role="status">Loading jobs…</p>}
+            {!jobs.isError && !ready && <Loading label="Loading jobs" />}
             {jobs.isError && <Alert variant="destructive"><AlertDescription>{requestError(jobs.error, "Could not load job opportunities.")}</AlertDescription></Alert>}
             {ready && items.length === 0 && (search ? <p role="status" className="text-sm text-muted-foreground">No jobs match your search.</p> : <JobsEmpty />)}
             {items.length > 0 && (
@@ -201,7 +202,7 @@ export function StudentJobsPage() {
                 </ul>
             )}
             {ready && jobs.hasNextPage && (
-                <Button type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
+                <Button pending={jobs.isFetchingNextPage} type="button" variant="outline" className="self-start" disabled={jobs.isFetching}
                     onClick={() => void jobs.fetchNextPage()}>Load more</Button>
             )}
         </section>
@@ -231,7 +232,7 @@ export function StudentJobPage() {
             </Button>
             {!valid || job.isError
                 ? <Alert variant="destructive"><AlertDescription>Job opportunity unavailable.</AlertDescription></Alert>
-                : !ready && <p role="status">Loading job opportunity…</p>}
+                : !ready && <Loading label="Loading job opportunity" />}
             {ready && (
                 <JobCard key={id} job={job.data} detail titleRef={heading} iconPath={jobCompanyIconPath(id)}
                     action={<JobApplication job={job.data} />} />
@@ -270,7 +271,7 @@ export function ApplicationUpdates({ userId }: { userId: number }) {
                         ))}
                     </ul>
                     {updates.hasNextPage && (
-                        <Button type="button" size="sm" variant="outline" className="mt-2"
+                        <Button pending={updates.isFetchingNextPage} type="button" size="sm" variant="outline" className="mt-2"
                             disabled={updates.isFetching} onClick={() => void updates.fetchNextPage()}>Load more application updates</Button>
                     )}
                 </Alert>

@@ -1,3 +1,4 @@
+import Loading from "@/components/ui/loading";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -48,7 +49,7 @@ export function AccountPage({ admin = false }: { admin?: boolean }) {
         onSuccess: url => window.location.assign(url),
     });
 
-    if (isPending) return <p role="status" className="workspace-page text-sm text-muted-foreground">Loading account…</p>;
+    if (isPending) return <Loading label="Loading account" />;
     if (!user) return <Navigate to={admin ? "/admin/login" : "/login"} replace />;
     if (!admin && user.role === "admin") return <Navigate to="/admin" replace />;
     if (admin && user.role !== "admin") {
@@ -140,9 +141,9 @@ export function AccountPage({ admin = false }: { admin?: boolean }) {
                                     <FieldDescription id="google-connect-help">Confirm your password, then choose the Google account that uses this email.</FieldDescription>
                                 </Field>
                                 {requestError && <Alert variant="destructive"><AlertDescription>{requestError}</AlertDescription></Alert>}
-                                <Button type="submit" className="w-fit gap-2" disabled={connect.isPending || connect.isSuccess}>
-                                    {(connect.isPending || connect.isSuccess) && <Spinner data-icon="inline-start" aria-hidden="true" />}
-                                    {connect.isPending ? "Connecting…" : connect.isSuccess ? "Opening Google…" : "Connect Google"}
+                                <Button type="submit" className="w-fit" disabled={connect.isPending || connect.isSuccess}
+                                    pending={connect.isPending || connect.isSuccess} pendingLabel={connect.isSuccess ? "Opening Google…" : "Connecting…"}>
+                                    Connect Google
                                 </Button>
                             </FieldGroup>
                         </form>
