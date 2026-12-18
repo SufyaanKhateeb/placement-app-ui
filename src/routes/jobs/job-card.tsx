@@ -73,7 +73,7 @@ export function JobCard({ job, action, children, detail = false, detailPath, ico
     const Title = detail ? "h1" : "h2";
     const SectionTitle = detail ? "h2" : "h3";
     return (
-        <article aria-labelledby={titleID} className={cn("flex min-w-0 flex-col gap-4 workspace-panel p-4", detail ? "sm:gap-6 sm:p-8" : "sm:p-5")}>
+        <article aria-labelledby={titleID} className={cn("flex min-w-0 flex-col workspace-panel", detail ? "gap-4 p-4 sm:gap-6 sm:p-8" : "gap-3 p-3 sm:px-4")}>
             <header className="flex min-w-0 items-start gap-3">
                 {isJob && <CompanyIcon company={job.company} iconPath={job.sourceDomain ? iconPath : undefined} />}
                 <div className="min-w-0 flex-1">

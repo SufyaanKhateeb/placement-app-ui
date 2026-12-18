@@ -85,7 +85,7 @@ function NotificationRow({ item }: { item: Notification }) {
     });
     const read = Boolean(item.readAt) || mark.isSuccess;
     return (
-        <li data-unread={!read} className="inbox-row flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+        <li data-unread={!read} className="inbox-row list-row flex flex-wrap items-center gap-x-3 gap-y-1">
             <div className="flex min-w-0 flex-[1_1_14rem] flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <span id={`notification-kind-${item.id}`}>{eventLabels[item.kind]}</span>

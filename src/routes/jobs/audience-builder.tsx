@@ -219,7 +219,7 @@ function Builder() {
                 {save.isError && <p className="p-4 text-sm text-destructive" role="alert">{requestError(save.error, "Could not save the audience.")}</p>}
             </form>
             <section aria-label="Audience preview" className="workspace-panel">
-                <header className="space-y-1.5 border-b p-4">
+                <header className="space-y-1 border-b px-3 py-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="flex items-center gap-2 text-sm font-semibold"><Users aria-hidden className="size-4 text-muted-foreground" />Preview</h2>
                         {preview && matches.data && <span role="status" className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium tabular-nums">
@@ -238,7 +238,7 @@ function Builder() {
                         <p className="text-muted-foreground">Try fewer conditions or check for missing data.</p>
                     </div>}
                     <ul className="max-h-[32rem] divide-y overflow-y-auto">
-                        {matches.data.users.map(user => <li key={user.id} className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-muted/40">
+                        {matches.data.users.map(user => <li key={user.id} className="flex items-center gap-2 list-row text-sm hover:bg-muted/40">
                             <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium uppercase">
                                 {user.firstname[0]}{user.lastname[0]}
                             </span>
